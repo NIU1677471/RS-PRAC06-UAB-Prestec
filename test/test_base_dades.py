@@ -87,3 +87,117 @@ def test_si_falla_la_carrega_es_reverteix_la_demostracio(aplicacio):
         comptes = connexio.execute("SELECT niu FROM compte").fetchall()
         assert [compte["niu"] for compte in comptes] == ["9000099"]
         assert connexio.execute("SELECT 1 FROM unitat").fetchone() is None
+
+
+def test_dues_inicialitzacions_sense_demostracio_no_duplica(aplicacio):
+    executor = aplicacio.test_cli_runner()
+    for _ in range(2):
+        resultat = executor.invoke(args=["inicialitza-bd"])
+        assert resultat.exit_code == 0, resultat.output
+
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        assert connexio.execute("SELECT 1 FROM compte").fetchone() is None
+        assert connexio.execute("SELECT 1 FROM model_material").fetchone() is None
+        assert connexio.execute("SELECT 1 FROM unitat").fetchone() is None
+
+
+def test_demo_preserva_material_propi_preexistent(aplicacio):
+    executor = aplicacio.test_cli_runner()
+    inicial = executor.invoke(args=["inicialitza-bd"])
+    assert inicial.exit_code == 0, inicial.output
+
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        connexio.execute(
+            "INSERT INTO model_material (nom, categoria) VALUES (?, ?)",
+            ("Teclat propi", "Perifèrics"),
+        )
+        model_id = connexio.execute(
+            "SELECT id FROM model_material WHERE nom = 'Teclat propi'"
+        ).fetchone()["id"]
+        connexio.execute(
+            "INSERT INTO unitat (model_id, codi_inventari, publicada, en_reparacio) VALUES (?, ?, 1, 0)",
+            (model_id, "PROPI-001"),
+        )
+        connexio.commit()
+
+    resultat = executor.invoke(args=["inicialitza-bd", "--demo"])
+    assert resultat.exit_code == 0, resultat.output
+
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        propi = connexio.execute(
+            "SELECT codi_inventari FROM unitat WHERE codi_inventari = 'PROPI-001'"
+        ).fetchone()
+        assert propi is not None
+        assert connexio.execute("SELECT COUNT(*) FROM model_material").fetchone()[0] == 5
+        assert connexio.execute("SELECT COUNT(*) FROM unitat").fetchone()[0] == 5
+
+
+def test_conflicte_correu_demo_amb_niu_diferent_reverteix(aplicacio):
+    executor = aplicacio.test_cli_runner()
+    inicial = executor.invoke(args=["inicialitza-bd"])
+    assert inicial.exit_code == 0, inicial.output
+
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        connexio.execute(
+            """INSERT INTO compte (niu, correu, resum_contrasenya, rol)
+               VALUES (?, ?, ?, ?)""",
+            ("9000002", "propi@example.test", "resum-propi", "docent"),
+        )
+        connexio.execute(
+            """INSERT INTO compte (niu, correu, resum_contrasenya, rol)
+               VALUES (?, ?, ?, ?)""",
+            ("9000099", "DOCENT@example.test", "resum-altre", "docent"),
+        )
+        connexio.commit()
+
+    resultat = executor.invoke(args=["inicialitza-bd", "--demo"])
+
+    assert resultat.exit_code != 0
+    assert "UNIQUE constraint failed: compte.correu" in resultat.output
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        comptes = connexio.execute(
+            "SELECT niu, correu, resum_contrasenya FROM compte ORDER BY niu"
+        ).fetchall()
+        assert [(c["niu"], c["correu"], c["resum_contrasenya"]) for c in comptes] == [
+            ("9000002", "propi@example.test", "resum-propi"),
+            ("9000099", "DOCENT@example.test", "resum-altre"),
+        ]
+        assert connexio.execute("SELECT 1 FROM unitat").fetchone() is None
+        assert connexio.execute("SELECT 1 FROM model_material").fetchone() is None
+
+
+def test_demo_conserva_compte_existent_si_correu_demo_lliure(aplicacio):
+    executor = aplicacio.test_cli_runner()
+    inicial = executor.invoke(args=["inicialitza-bd"])
+    assert inicial.exit_code == 0, inicial.output
+
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        connexio.execute(
+            """INSERT INTO compte (niu, correu, resum_contrasenya, rol, actiu)
+               VALUES (?, ?, ?, ?, 0)""",
+            ("9000002", "propi@example.test", "resum-propi", "docent"),
+        )
+        connexio.commit()
+
+    resultat = executor.invoke(args=["inicialitza-bd", "--demo"])
+    assert resultat.exit_code == 0, resultat.output
+
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        compte = connexio.execute(
+            "SELECT correu, resum_contrasenya, actiu FROM compte WHERE niu = ?",
+            ("9000002",),
+        ).fetchone()
+        assert compte["correu"] == "propi@example.test"
+        assert compte["resum_contrasenya"] == "resum-propi"
+        assert compte["actiu"] == 0
+        comptes = connexio.execute("SELECT niu FROM compte ORDER BY niu").fetchall()
+        assert [c["niu"] for c in comptes] == ["9000001", "9000002", "9000003"]
+        assert connexio.execute("SELECT COUNT(*) FROM model_material").fetchone()[0] == 4
+        assert connexio.execute("SELECT COUNT(*) FROM unitat").fetchone()[0] == 4

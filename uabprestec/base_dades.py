@@ -45,6 +45,15 @@ def inicialitza_bd(demo: bool) -> None:
         with obte_connexio() as connexio:
             connexio.executescript("BEGIN IMMEDIATE;\n" + sql)
             if demo:
+                for niu, correu, _rol in COMPTES_DEMO:
+                    conflicte_correu = connexio.execute(
+                        "SELECT niu FROM compte WHERE correu = ? AND niu != ?",
+                        (correu, niu),
+                    ).fetchone()
+                    if conflicte_correu:
+                        raise sqlite3.IntegrityError(
+                            "UNIQUE constraint failed: compte.correu"
+                        )
                 connexio.executemany(
                     """INSERT INTO compte (niu, correu, resum_contrasenya, rol)
                        VALUES (?, ?, ?, ?)
