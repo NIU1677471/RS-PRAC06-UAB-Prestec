@@ -256,10 +256,30 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
     @requereix_rol("estudiant", "docent")
     def les_meves_reserves() -> str:
         missatge_confirmacio = session.pop("missatge_confirmacio", None)
+        connexio = obte_connexio()
+        reserves = connexio.execute(
+            """SELECT r.id, r.inici, r.fi, r.estat, r.motiu_cancel_lacio,
+                      m.nom AS model_nom, m.categoria AS model_categoria,
+                      u.codi_inventari
+               FROM reserva r
+               JOIN unitat u ON u.id = r.unitat_id
+               JOIN model_material m ON m.id = u.model_id
+               WHERE r.compte_id = ?
+               ORDER BY r.inici ASC, r.fi ASC, r.id ASC""",
+            (g.compte["id"],),
+        ).fetchall()
+        etiquetes_estat = {
+            "pendent": "Pendent",
+            "recollida": "Recollida",
+            "retornada": "Retornada",
+            "cancellada": "Cancel·lada",
+        }
         return render_template(
             "les_meves_reserves.html",
             titol="Les meves reserves",
             missatge_confirmacio=missatge_confirmacio,
+            reserves=reserves,
+            etiquetes_estat=etiquetes_estat,
         )
 
     @aplicacio.get("/inventari")

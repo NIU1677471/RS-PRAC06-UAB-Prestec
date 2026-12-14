@@ -5,4 +5,32 @@
 {% if missatge_confirmacio %}
 <p class="avis" role="status">{{ missatge_confirmacio }}</p>
 {% endif %}
+{% if reserves %}
+<table>
+  <thead>
+    <tr>
+      <th>Material</th>
+      <th>Categoria</th>
+      <th>Inici</th>
+      <th>Fi</th>
+      <th>Estat</th>
+      <th>Motiu de cancel·lació</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for reserva in reserves %}
+    <tr>
+      <td>{{ reserva["model_nom"] }} ({{ reserva["codi_inventari"] }})</td>
+      <td>{{ reserva["model_categoria"] }}</td>
+      <td>{{ reserva["inici"] }}</td>
+      <td>{{ reserva["fi"] }}</td>
+      <td>{{ etiquetes_estat.get(reserva["estat"], reserva["estat"]) }}</td>
+      <td>{% if reserva["estat"] == "cancellada" and reserva["motiu_cancel_lacio"] %}{{ reserva["motiu_cancel_lacio"] }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No tens cap reserva.</p>
+{% endif %}
 {% endblock %}

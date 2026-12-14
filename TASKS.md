@@ -20,7 +20,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
 - [x] **1.5** Confirmar reserves amb una comprovació transaccional del bloqueig i la disponibilitat. `RF-06` · `GS-06`, `GS-06B`.
   - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 50 proves aprovades amb `python -m pytest`.
   - Per provar el bloqueig, preparar comptes amb `bloqueig_fins` a les dades de prova. La devolució tardana que activa el bloqueig s'implementa a la tasca 2.5.
-- [ ] **1.6** Mostrar les reserves pròpies i el motiu de cancel·lació quan consti. `RF-07` · `GS-07`.
+- [x] **1.6** Mostrar les reserves pròpies i el motiu de cancel·lació quan consti. `RF-07` · `GS-07`.
+  - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 53 proves aprovades amb `python -m pytest`.
   - Fer servir una reserva cancel·lada amb motiu a les dades de prova. La cancel·lació per part del personal s'implementa a la tasca 2.7.
 - [ ] **1.7** Cancel·lar una reserva pròpia pendent de recollida. `RF-08` · `GS-08`, `GS-08B`.
 
