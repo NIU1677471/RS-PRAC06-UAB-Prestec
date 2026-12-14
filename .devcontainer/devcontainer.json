@@ -1,0 +1,14 @@
+{
+  "name": "Pràctica SSD Sessió 6",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "sst-dev.opencode",
+        "ms-python.python",
+        "vscjava.vscode-mermaid-preview"
+      ]
+    }
+  },
+  "postCreateCommand": "curl -fsSL https://opencode.ai/install | bash && if [ -f requirements.txt ]; then pip install --user -r requirements.txt; fi"
+}

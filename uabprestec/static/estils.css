@@ -1,0 +1,32 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #172f25;
+  background: #edf4ee;
+}
+
+body {
+  margin: 0;
+  padding: clamp(1.25rem, 8vw, 6rem);
+}
+
+main {
+  max-width: 39rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 6vw, 4rem);
+  border-top: 0.375rem solid #216440;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 4rem);
+  line-height: 1.1;
+}
+
+p {
+  max-width: 36ch;
+  margin: 1rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}

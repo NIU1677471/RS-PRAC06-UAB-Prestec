@@ -1,0 +1,19 @@
+Arrencada local d'UABPréstec
+
+Executa aquestes comandes des de l'arrel del projecte amb Python 3.11 o posterior.
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
+    python -m flask --app uabprestec:crea_app inicialitza-bd
+    python -m flask --app uabprestec:crea_app run --port 5050
+
+Al PowerShell de Windows, crea l'entorn amb `py -3.11 -m venv .venv` i
+activa'l amb `.\.venv\Scripts\Activate.ps1`. La resta de comandes són les mateixes.
+
+Obre http://127.0.0.1:5050/ al navegador.
+La inicialització crea l'esquema buit a `instance/uabprestec.sqlite3`.
+L'opció `--demo` queda pendent de la tasca 1.2. Ara falla perquè falta
+`uabprestec/demostracio.sql`.
+
+Per executar les proves, fes servir python -m pytest amb l'entorn activat.

@@ -6,8 +6,9 @@ La primera tasca pendent de cada bloc és el pas següent. Els codis `RF` i `GS`
 - [x] **0.1** Preparar la documentació inicial i verificar la traçabilitat amb la proposta i la rúbrica.
 
 ## Increment 1 — Catàleg i reserves
-- [ ] **1.1** Fer arrencar Flask i mostrar la portada. `RF-01` · `GS-01`.
-- [ ] **1.2** Crear l'esquema SQLite i carregar dades fictícies de forma repetible. `RF-02` · `GS-02`.
+- [x] **1.1** Fer arrencar Flask i mostrar la portada. `RF-01` · `GS-01`.
+  - Portada generada amb OpenCode i Qwen3 0.6B en local. Verificada amb pytest i una petició HTTP al servidor Flask.
+- [/] **1.2** Crear l'esquema SQLite i carregar dades fictícies de forma repetible. `RF-02` · `GS-02`.
 - [ ] **1.3** Autenticar els comptes autoritzats i aplicar els permisos dels rols. `RF-03`, `RF-04` · `GS-03`, `GS-04`.
 - [ ] **1.4** Mostrar disponibilitat del catàleg per categoria i dates. `RF-05` · `GS-05`.
 - [ ] **1.5** Confirmar una reserva sense solapaments per unitat. `RF-06` · `GS-06`, `GS-06B`.
