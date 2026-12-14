@@ -146,3 +146,29 @@ def unitats_disponibles_model(
             "avui": avui.isoformat(),
         },
     ).fetchall()
+
+
+def selecciona_unitat_disponible_model(
+    connexio: sqlite3.Connection,
+    model_id: int,
+    inici: date,
+    fi: date,
+    avui: date,
+) -> sqlite3.Row | None:
+    consulta = f"""
+        SELECT u.id
+        FROM unitat u
+        WHERE u.model_id = :model_id
+          AND {_condicio_unitat_disponible()}
+        ORDER BY u.codi_inventari COLLATE NOCASE, u.id
+        LIMIT 1
+    """
+    return connexio.execute(
+        consulta,
+        {
+            "model_id": model_id,
+            "inici": inici.isoformat(),
+            "fi": fi.isoformat(),
+            "avui": avui.isoformat(),
+        },
+    ).fetchone()

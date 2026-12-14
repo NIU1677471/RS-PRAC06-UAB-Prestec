@@ -2,4 +2,7 @@
 {% block contingut %}
 <h1>Les meves reserves</h1>
 <p>Consulta l'estat de les teves reserves.</p>
+{% if missatge_confirmacio %}
+<p class="avis" role="status">{{ missatge_confirmacio }}</p>
+{% endif %}
 {% endblock %}

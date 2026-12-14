@@ -1,4 +1,6 @@
 import os
+import sqlite3
+from datetime import date
 from functools import wraps
 from pathlib import Path
 
@@ -15,6 +17,7 @@ from .disponibilitat import (
     categories_publicades,
     data_referencia,
     resum_disponibilitat_cataleg,
+    selecciona_unitat_disponible_model,
     valida_interval_reserva,
 )
 from .seguretat import obte_o_crea_token_csrf, valida_token_csrf
@@ -62,6 +65,44 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
     _configura_clau_secreta(aplicacio)
     aplicacio.teardown_appcontext(tanca_connexio)
     aplicacio.cli.add_command(inicialitza_bd)
+
+    def _missatge_bloqueig(bloqueig_fins: str) -> str:
+        return f"El compte està bloquejat per reserves fins al {bloqueig_fins}."
+
+    def _confirma_reserva_model(
+        connexio: sqlite3.Connection, model_id: int, inici: date, fi: date, avui: date
+    ) -> str | None:
+        connexio.execute("BEGIN IMMEDIATE")
+        try:
+            compte = connexio.execute(
+                """SELECT actiu, rol, bloqueig_fins
+                   FROM compte
+                   WHERE id = ?""",
+                (g.compte["id"],),
+            ).fetchone()
+            if compte is None or compte["actiu"] != 1 or compte["rol"] not in ("estudiant", "docent"):
+                connexio.rollback()
+                return "permis"
+            bloqueig_fins = compte["bloqueig_fins"]
+            if bloqueig_fins is not None and avui.isoformat() < bloqueig_fins:
+                connexio.rollback()
+                return f"bloqueig:{bloqueig_fins}"
+
+            unitat = selecciona_unitat_disponible_model(connexio, model_id, inici, fi, avui)
+            if unitat is None:
+                connexio.rollback()
+                return "no_disponible"
+
+            connexio.execute(
+                """INSERT INTO reserva (compte_id, unitat_id, inici, fi, estat)
+                   VALUES (?, ?, ?, ?, 'pendent')""",
+                (g.compte["id"], unitat["id"], inici.isoformat(), fi.isoformat()),
+            )
+            connexio.commit()
+            return None
+        except Exception:
+            connexio.rollback()
+            raise
 
     @aplicacio.before_request
     def carrega_compte() -> None:
@@ -116,16 +157,78 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             sessio_oberta=g.get("compte") is not None,
         )
 
-    @aplicacio.get("/cataleg")
+    @aplicacio.route("/cataleg", methods=["GET", "POST"])
     @requereix_rol("estudiant", "docent")
     def cataleg() -> str:
+        connexio = obte_connexio()
+        categories = categories_publicades(connexio)
+        missatge_confirmacio = session.pop("missatge_confirmacio", None)
+
+        if request.method == "POST":
+            categoria = request.form.get("categoria", "").strip()
+            inici_raw = request.form.get("inici")
+            fi_raw = request.form.get("fi")
+            model_id_raw = request.form.get("model_id", "").strip()
+            error = None
+            resultats = None
+            cerca_feta = True
+            inici = None
+            fi = None
+            avui = data_referencia(aplicacio.config)
+
+            if not valida_token_csrf():
+                error = "La petició no és vàlida."
+            else:
+                inici, fi, error = valida_interval_reserva(inici_raw, fi_raw, avui)
+                if error is None:
+                    try:
+                        model_id = int(model_id_raw)
+                    except (TypeError, ValueError):
+                        model_id = -1
+                    if model_id < 1 or model_id > 2**63 - 1:
+                        error = "La sol·licitud de reserva no és vàlida."
+                    else:
+                        try:
+                            motiu = _confirma_reserva_model(connexio, model_id, inici, fi, avui)
+                        except sqlite3.Error:
+                            error = "No s'ha pogut confirmar la reserva."
+                        else:
+                            if motiu is None:
+                                session["missatge_confirmacio"] = "Reserva confirmada correctament."
+                                obte_o_crea_token_csrf()
+                                return redirect(url_for("les_meves_reserves"))
+                            if motiu == "permis":
+                                _esborra_sessio()
+                                return redirect(url_for("portada"))
+                            if motiu.startswith("bloqueig:"):
+                                error = _missatge_bloqueig(motiu.split(":", 1)[1])
+                            elif motiu == "no_disponible":
+                                error = "No hi ha unitats disponibles per a aquest interval."
+                            else:
+                                error = "No s'ha pogut confirmar la reserva."
+
+            if inici is not None and fi is not None:
+                resultats = resum_disponibilitat_cataleg(connexio, categoria, inici, fi, avui)
+            obte_o_crea_token_csrf()
+            return render_template(
+                "cataleg.html",
+                titol="Catàleg",
+                categories=categories,
+                categoria=categoria,
+                inici=inici_raw or "",
+                fi=fi_raw or "",
+                error=error,
+                resultats=resultats,
+                cerca_feta=cerca_feta,
+                token_csrf=session.get("_csrf"),
+                missatge_confirmacio=None,
+            )
+
         categoria = request.args.get("categoria", "").strip()
         inici_raw = request.args.get("inici")
         fi_raw = request.args.get("fi")
         error = None
         resultats = None
-        connexio = obte_connexio()
-        categories = categories_publicades(connexio)
         cerca_feta = "categoria" in request.args or "inici" in request.args or "fi" in request.args
         if cerca_feta:
             avui = data_referencia(aplicacio.config)
@@ -134,6 +237,7 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
                 resultats = resum_disponibilitat_cataleg(
                     connexio, categoria, inici, fi, avui
                 )
+        obte_o_crea_token_csrf()
         return render_template(
             "cataleg.html",
             titol="Catàleg",
@@ -144,12 +248,19 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             error=error,
             resultats=resultats,
             cerca_feta=cerca_feta,
+            token_csrf=session.get("_csrf"),
+            missatge_confirmacio=missatge_confirmacio,
         )
 
     @aplicacio.get("/les-meves-reserves")
     @requereix_rol("estudiant", "docent")
     def les_meves_reserves() -> str:
-        return render_template("les_meves_reserves.html", titol="Les meves reserves")
+        missatge_confirmacio = session.pop("missatge_confirmacio", None)
+        return render_template(
+            "les_meves_reserves.html",
+            titol="Les meves reserves",
+            missatge_confirmacio=missatge_confirmacio,
+        )
 
     @aplicacio.get("/inventari")
     @requereix_rol("personal")

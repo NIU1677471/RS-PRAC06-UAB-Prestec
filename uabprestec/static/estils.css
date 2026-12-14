@@ -72,6 +72,14 @@ button {
   color: #8a1f1f;
 }
 
+.avis {
+  max-width: none;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  background: #e7f3eb;
+  color: #1f5f3a;
+}
+
 .estat-sessio {
   color: #216440;
   font-weight: 600;
@@ -102,6 +110,7 @@ button {
   gap: 1rem;
   padding: 0.6rem 0;
   border-bottom: 1px solid #d8e5db;
+  align-items: center;
 }
 
 .nom-model {
@@ -110,4 +119,18 @@ button {
 
 .disponibles {
   color: #355747;
+  margin-left: 0.5rem;
+}
+
+.formulari-reserva {
+  margin: 0;
+}
+
+.formulari-reserva button {
+  margin-top: 0;
+}
+
+.formulari-reserva button[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

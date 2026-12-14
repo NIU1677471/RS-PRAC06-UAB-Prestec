@@ -36,8 +36,18 @@
         {% set ns.categoria_actual = fila["categoria"] %}
       {% endif %}
       <li class="item-cataleg">
-        <span class="nom-model">{{ fila["nom"] }}</span>
-        <span class="disponibles">{{ fila["disponibles"] }} unitat{{ 's' if fila["disponibles"] != 1 else '' }} disponible{{ 's' if fila["disponibles"] != 1 else '' }}</span>
+        <div>
+          <span class="nom-model">{{ fila["nom"] }}</span>
+          <span class="disponibles">{{ fila["disponibles"] }} unitat{{ 's' if fila["disponibles"] != 1 else '' }} disponible{{ 's' if fila["disponibles"] != 1 else '' }}</span>
+        </div>
+        <form method="post" class="formulari-reserva">
+          <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+          <input type="hidden" name="model_id" value="{{ fila['id'] }}">
+          <input type="hidden" name="categoria" value="{{ categoria }}">
+          <input type="hidden" name="inici" value="{{ inici }}">
+          <input type="hidden" name="fi" value="{{ fi }}">
+          <button type="submit" {% if fila["disponibles"] < 1 %}disabled{% endif %}>Reserva</button>
+        </form>
       </li>
       {% if loop.last %}</ul>{% endif %}
     {% endfor %}
