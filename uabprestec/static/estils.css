@@ -30,3 +30,49 @@ p {
   font-size: 1.125rem;
   line-height: 1.6;
 }
+
+.formulari-acces {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+  max-width: 24rem;
+}
+
+label {
+  font-weight: 600;
+  margin-top: 0.25rem;
+}
+
+input,
+button {
+  font: inherit;
+}
+
+input {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #8aa294;
+  border-radius: 0.25rem;
+}
+
+button {
+  margin-top: 0.75rem;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: #216440;
+  color: #fff;
+  cursor: pointer;
+}
+
+.error {
+  max-width: none;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  background: #f8e7e7;
+  color: #8a1f1f;
+}
+
+.estat-sessio {
+  color: #216440;
+  font-weight: 600;
+}

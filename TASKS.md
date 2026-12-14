@@ -10,7 +10,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
   - Portada generada amb OpenCode i Qwen3 0.6B en local. Verificada amb pytest i una petició HTTP al servidor Flask.
 - [x] **1.2** Inicialitzar SQLite amb una càrrega opcional de demostració repetible que preservi les dades existents. `RF-02` · `GS-02`.
   - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Codex ha verificat al contenidor oficial les 8 proves de `python -m pytest`, els casos d'acceptació de `GS-02` i dues càrregues simultànies amb dades fictícies.
-- [ ] **1.3** Autenticar els comptes autoritzats. `RF-03` · `GS-03`.
+- [x] **1.3** Autenticar els comptes autoritzats. `RF-03` · `GS-03`.
+  - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 19 proves aprovades amb `python -m pytest`.
 - [ ] **1.3B** Aplicar els permisos de sessió i de rol a les vistes i operacions protegides de l'increment. `RF-04` · `GS-04`.
 - [ ] **1.4** Mostrar disponibilitat del catàleg per categoria i dates. `RF-05` · `GS-05`.
   - Preparar els casos de préstec obert i de reparació amb dades de prova. Les operacions del personal s'incorporen a l'increment 2.

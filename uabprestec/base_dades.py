@@ -4,7 +4,7 @@ from pathlib import Path
 import click
 from flask import current_app, g
 from flask.cli import with_appcontext
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 
 COMPTES_DEMO = (
@@ -27,6 +27,25 @@ def tanca_connexio(_error=None) -> None:
     connexio = g.pop("connexio_bd", None)
     if connexio is not None:
         connexio.close()
+
+
+def comprova_credencials(correu: str, contrasenya: str) -> sqlite3.Row | None:
+    correu_net = (correu or "").strip().casefold()
+    contrasenya = contrasenya or ""
+    if not correu_net or not contrasenya:
+        return None
+    connexio = obte_connexio()
+    compte = connexio.execute(
+        """SELECT id, correu, resum_contrasenya, rol, actiu
+           FROM compte
+           WHERE correu = ?""",
+        (correu_net,),
+    ).fetchone()
+    if compte is None or compte["actiu"] != 1:
+        return None
+    if not check_password_hash(compte["resum_contrasenya"], contrasenya):
+        return None
+    return compte
 
 
 @click.command("inicialitza-bd", help="Crea l'esquema SQLite.")

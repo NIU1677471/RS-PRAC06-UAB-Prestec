@@ -10,6 +10,27 @@
   <main>
     <h1>UABPréstec</h1>
     <p>Servei de préstec de material universitari per a estudiants i professorat.</p>
+
+    {% if error %}
+    <p class="error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    {% if sessio_oberta %}
+    <p class="estat-sessio">Sessió iniciada.</p>
+    <form method="post" action="{{ url_for('sortir') }}" class="formulari-acces">
+      <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+      <button type="submit">Tancar sessió</button>
+    </form>
+    {% else %}
+    <form method="post" class="formulari-acces">
+      <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+      <label for="correu">Correu electrònic</label>
+      <input id="correu" name="correu" type="email" autocomplete="username" value="{{ correu }}" required>
+      <label for="contrasenya">Contrasenya</label>
+      <input id="contrasenya" name="contrasenya" type="password" autocomplete="current-password" required>
+      <button type="submit">Inicia sessió</button>
+    </form>
+    {% endif %}
   </main>
 </body>
 </html>
