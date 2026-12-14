@@ -2,4 +2,49 @@
 {% block contingut %}
 <h1>Catàleg</h1>
 <p>Consulta el material disponible per categoria i dates.</p>
+
+<form method="get" class="formulari-cataleg" aria-label="Cerca al catàleg">
+  <label for="categoria">Categoria</label>
+  <select id="categoria" name="categoria">
+    <option value="" {% if categoria == "" %}selected{% endif %}>Totes les categories</option>
+    {% for opcio in categories %}
+    <option value="{{ opcio }}" {% if categoria == opcio %}selected{% endif %}>{{ opcio }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="inici">Data d'inici</label>
+  <input id="inici" name="inici" type="date" value="{{ inici }}">
+
+  <label for="fi">Data de fi</label>
+  <input id="fi" name="fi" type="date" value="{{ fi }}">
+
+  <button type="submit">Cerca disponibilitat</button>
+</form>
+
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% endif %}
+
+{% if resultats is not none %}
+  {% if resultats %}
+    {% set ns = namespace(categoria_actual=none) %}
+    {% for fila in resultats %}
+      {% if fila["categoria"] != ns.categoria_actual %}
+        {% if not loop.first %}</ul>{% endif %}
+        <h2 class="categoria-cataleg">{{ fila["categoria"] }}</h2>
+        <ul class="llista-cataleg">
+        {% set ns.categoria_actual = fila["categoria"] %}
+      {% endif %}
+      <li class="item-cataleg">
+        <span class="nom-model">{{ fila["nom"] }}</span>
+        <span class="disponibles">{{ fila["disponibles"] }} unitat{{ 's' if fila["disponibles"] != 1 else '' }} disponible{{ 's' if fila["disponibles"] != 1 else '' }}</span>
+      </li>
+      {% if loop.last %}</ul>{% endif %}
+    {% endfor %}
+  {% else %}
+  <p>No hi ha models amb unitats publicades per a aquesta consulta.</p>
+  {% endif %}
+{% elif cerca_feta and not error %}
+  <p>Indica una categoria i un interval vàlid per veure la disponibilitat.</p>
+{% endif %}
 {% endblock %}

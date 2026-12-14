@@ -76,3 +76,38 @@ button {
   color: #216440;
   font-weight: 600;
 }
+
+.formulari-cataleg {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+
+.categoria-cataleg {
+  margin-top: 1.5rem;
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.llista-cataleg {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+
+.item-cataleg {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #d8e5db;
+}
+
+.nom-model {
+  font-weight: 600;
+}
+
+.disponibles {
+  color: #355747;
+}

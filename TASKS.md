@@ -14,7 +14,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
   - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 19 proves aprovades amb `python -m pytest`.
 - [x] **1.3B** Aplicar els permisos de sessió i de rol a les vistes i operacions protegides de l'increment. `RF-04` · `GS-04`.
   - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 27 proves aprovades amb `python -m pytest`.
-- [ ] **1.4** Mostrar disponibilitat del catàleg per categoria i dates. `RF-05` · `GS-05`.
+- [x] **1.4** Mostrar disponibilitat del catàleg per categoria i dates. `RF-05` · `GS-05`.
+  - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 40 proves aprovades amb `python -m pytest`.
   - Preparar els casos de préstec obert i de reparació amb dades de prova. Les operacions del personal s'incorporen a l'increment 2.
 - [ ] **1.5** Confirmar reserves amb una comprovació transaccional del bloqueig i la disponibilitat. `RF-06` · `GS-06`, `GS-06B`.
   - Per provar el bloqueig, preparar comptes amb `bloqueig_fins` a les dades de prova. La devolució tardana que activa el bloqueig s'implementa a la tasca 2.5.

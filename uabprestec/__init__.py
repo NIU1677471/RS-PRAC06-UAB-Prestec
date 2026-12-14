@@ -8,7 +8,14 @@ from .base_dades import (
     comprova_credencials,
     inicialitza_bd,
     obte_compte_actiu,
+    obte_connexio,
     tanca_connexio,
+)
+from .disponibilitat import (
+    categories_publicades,
+    data_referencia,
+    resum_disponibilitat_cataleg,
+    valida_interval_reserva,
 )
 from .seguretat import obte_o_crea_token_csrf, valida_token_csrf
 
@@ -112,7 +119,32 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
     @aplicacio.get("/cataleg")
     @requereix_rol("estudiant", "docent")
     def cataleg() -> str:
-        return render_template("cataleg.html", titol="Catàleg")
+        categoria = request.args.get("categoria", "").strip()
+        inici_raw = request.args.get("inici")
+        fi_raw = request.args.get("fi")
+        error = None
+        resultats = None
+        connexio = obte_connexio()
+        categories = categories_publicades(connexio)
+        cerca_feta = "categoria" in request.args or "inici" in request.args or "fi" in request.args
+        if cerca_feta:
+            avui = data_referencia(aplicacio.config)
+            inici, fi, error = valida_interval_reserva(inici_raw, fi_raw, avui)
+            if error is None:
+                resultats = resum_disponibilitat_cataleg(
+                    connexio, categoria, inici, fi, avui
+                )
+        return render_template(
+            "cataleg.html",
+            titol="Catàleg",
+            categories=categories,
+            categoria=categoria,
+            inici=inici_raw or "",
+            fi=fi_raw or "",
+            error=error,
+            resultats=resultats,
+            cerca_feta=cerca_feta,
+        )
 
     @aplicacio.get("/les-meves-reserves")
     @requereix_rol("estudiant", "docent")
@@ -137,5 +169,16 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             return "Petició no vàlida", 400
         session.clear()
         return redirect(url_for("portada"))
+
+    @aplicacio.errorhandler(403)
+    def acces_denegat(_error):
+        return (
+            render_template(
+                "acces_denegat.html",
+                titol="Accés denegat",
+                missatge="No tens permís per accedir a aquesta pàgina.",
+            ),
+            403,
+        )
 
     return aplicacio
