@@ -5,6 +5,9 @@
 {% if missatge_confirmacio %}
 <p class="avis" role="status">{{ missatge_confirmacio }}</p>
 {% endif %}
+{% if missatge_error %}
+<p class="error" role="alert">{{ missatge_error }}</p>
+{% endif %}
 {% if reserves %}
 <table>
   <thead>
@@ -15,6 +18,7 @@
       <th>Fi</th>
       <th>Estat</th>
       <th>Motiu de cancel·lació</th>
+      <th>Accions</th>
     </tr>
   </thead>
   <tbody>
@@ -26,6 +30,14 @@
       <td>{{ reserva["fi"] }}</td>
       <td>{{ etiquetes_estat.get(reserva["estat"], reserva["estat"]) }}</td>
       <td>{% if reserva["estat"] == "cancellada" and reserva["motiu_cancel_lacio"] %}{{ reserva["motiu_cancel_lacio"] }}{% endif %}</td>
+      <td>
+        {% if reserva["estat"] == "pendent" %}
+        <form method="post" action="{{ url_for('cancella_reserva', reserva_id=reserva['id']) }}">
+          <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+          <button type="submit">Cancel·la</button>
+        </form>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
   </tbody>

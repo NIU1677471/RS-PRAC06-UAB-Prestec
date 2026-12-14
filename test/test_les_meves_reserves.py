@@ -4,10 +4,14 @@ from werkzeug.security import generate_password_hash
 from uabprestec import crea_app
 from uabprestec.base_dades import obte_connexio
 
+DATA_REFERENCIA = "2026-12-19"
+
 
 @pytest.fixture
 def aplicacio(tmp_path):
-    aplicacio = crea_app({"BASE_DADES": tmp_path / "proves.sqlite3", "TESTING": True})
+    aplicacio = crea_app(
+        {"BASE_DADES": tmp_path / "proves.sqlite3", "TESTING": True, "DATA_REFERENCIA": DATA_REFERENCIA}
+    )
     runner = aplicacio.test_cli_runner()
     resultat = runner.invoke(args=["inicialitza-bd"])
     assert resultat.exit_code == 0
@@ -49,6 +53,24 @@ def _inicia_sessio(client, correu, contrasenya="prestec-demo"):
         data={"correu": correu, "contrasenya": contrasenya, "_csrf": token},
         follow_redirects=False,
     )
+
+
+def _insereix_reserva(aplicacio, reserva_id, compte_id, unitat_id, inici, fi, estat, motiu=None):
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        connexio.execute(
+            """INSERT INTO reserva (id, compte_id, unitat_id, inici, fi, estat, motiu_cancel_lacio)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (reserva_id, compte_id, unitat_id, inici, fi, estat, motiu),
+        )
+        connexio.commit()
+
+
+def _estat_reserva(aplicacio, reserva_id):
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        fila = connexio.execute("SELECT estat FROM reserva WHERE id = ?", (reserva_id,)).fetchone()
+        return fila["estat"]
 
 
 def test_gs07_consulta_reserves_propies_i_motiu_cancelacio(aplicacio):
@@ -124,3 +146,121 @@ def test_les_meves_reserves_mostra_quatre_estats_i_escapa_motiu(aplicacio):
     assert "Cancel·lada" in cos
     assert "<script>x</script>" not in cos
     assert "&lt;script&gt;x&lt;/script&gt;" in cos
+
+
+def test_gs08_cancel_la_reserva_propia_pendent_i_allibera_disponibilitat(aplicacio):
+    _insereix_reserva(aplicacio, 20, 1, 10, "2026-12-20", "2026-12-21", "pendent")
+    client = aplicacio.test_client()
+    _inicia_sessio(client, "estudiant@example.test")
+
+    cataleg_abans = client.get("/cataleg?categoria=Portàtils&inici=2026-12-20&fi=2026-12-21")
+    cos_abans = cataleg_abans.get_data(as_text=True)
+    assert cataleg_abans.status_code == 200
+    assert "Portàtil bàsic" in cos_abans
+    assert "0 unitats disponibles" in cos_abans
+
+    pagina = client.get("/les-meves-reserves")
+    cos_pagina = pagina.get_data(as_text=True)
+    token = _token_csrf(pagina)
+    assert f'action="/les-meves-reserves/20/cancella"' in cos_pagina
+    assert cos_pagina.count('type="submit">Cancel·la</button>') == 1
+
+    resposta = client.post(
+        "/les-meves-reserves/20/cancella",
+        data={"_csrf": token},
+        follow_redirects=False,
+    )
+
+    assert resposta.status_code == 302
+    assert resposta.headers["Location"].endswith("/les-meves-reserves")
+
+    pagina_despres = client.get("/les-meves-reserves")
+    cos = pagina_despres.get_data(as_text=True)
+    assert "Cancel·lada" in cos
+    assert "Reserva cancel·lada correctament." in cos
+    assert _estat_reserva(aplicacio, 20) == "cancellada"
+
+    cataleg = client.get("/cataleg?categoria=Portàtils&inici=2026-12-20&fi=2026-12-21")
+    cos_cataleg = cataleg.get_data(as_text=True)
+    assert cataleg.status_code == 200
+    assert "Portàtil bàsic" in cos_cataleg
+    assert "1 unitat disponible" in cos_cataleg
+
+
+def test_gs08b_cancelacio_aliena_no_modifica_ni_revela_existencia(aplicacio):
+    _insereix_reserva(aplicacio, 21, 2, 10, "2026-12-20", "2026-12-21", "pendent")
+    client = aplicacio.test_client()
+    _inicia_sessio(client, "estudiant@example.test")
+    token = _token_csrf(client.get("/"))
+
+    resposta = client.post(
+        "/les-meves-reserves/21/cancella",
+        data={"_csrf": token},
+        follow_redirects=False,
+    )
+
+    assert resposta.status_code == 302
+    pagina = client.get("/les-meves-reserves")
+    cos = pagina.get_data(as_text=True)
+    assert "No s&#39;ha pogut cancel·lar la reserva." in cos or "No s'ha pogut cancel·lar la reserva." in cos
+    assert "21" not in cos
+    assert "docent@example.test" not in cos
+    assert _estat_reserva(aplicacio, 21) == "pendent"
+
+
+@pytest.mark.parametrize("estat", ["recollida", "retornada", "cancellada"])
+def test_gs08b_cancelacio_propia_en_estat_no_pendent_es_rebutja(aplicacio, estat):
+    _insereix_reserva(aplicacio, 30, 1, 10, "2026-12-20", "2026-12-21", estat)
+    client = aplicacio.test_client()
+    _inicia_sessio(client, "estudiant@example.test")
+    token = _token_csrf(client.get("/"))
+
+    resposta = client.post(
+        "/les-meves-reserves/30/cancella",
+        data={"_csrf": token},
+        follow_redirects=False,
+    )
+
+    assert resposta.status_code == 302
+    pagina = client.get("/les-meves-reserves")
+    cos = pagina.get_data(as_text=True)
+    assert "No s&#39;ha pogut cancel·lar la reserva." in cos or "No s'ha pogut cancel·lar la reserva." in cos
+    assert _estat_reserva(aplicacio, 30) == estat
+
+
+def test_cancelacio_amb_csrf_invalid_no_modifica_reserva(aplicacio):
+    _insereix_reserva(aplicacio, 40, 1, 10, "2026-12-20", "2026-12-21", "pendent")
+    client = aplicacio.test_client()
+    _inicia_sessio(client, "estudiant@example.test")
+
+    resposta = client.post(
+        "/les-meves-reserves/40/cancella",
+        data={"_csrf": "invalid"},
+        follow_redirects=False,
+    )
+
+    assert resposta.status_code == 302
+    assert _estat_reserva(aplicacio, 40) == "pendent"
+    pagina = client.get("/les-meves-reserves")
+    cos = pagina.get_data(as_text=True)
+    assert "No s&#39;ha pogut cancel·lar la reserva." in cos or "No s'ha pogut cancel·lar la reserva." in cos
+
+
+def test_cancelacio_id_fora_de_rang_no_provoca_500_ni_modifica(aplicacio):
+    _insereix_reserva(aplicacio, 50, 1, 10, "2026-12-20", "2026-12-21", "pendent")
+    client = aplicacio.test_client()
+    _inicia_sessio(client, "estudiant@example.test")
+    token = _token_csrf(client.get("/les-meves-reserves"))
+
+    resposta = client.post(
+        "/les-meves-reserves/9223372036854775808/cancella",
+        data={"_csrf": token},
+        follow_redirects=False,
+    )
+
+    assert resposta.status_code == 302
+    assert resposta.headers["Location"].endswith("/les-meves-reserves")
+    assert _estat_reserva(aplicacio, 50) == "pendent"
+    pagina = client.get("/les-meves-reserves")
+    cos = pagina.get_data(as_text=True)
+    assert "No s&#39;ha pogut cancel·lar la reserva." in cos or "No s'ha pogut cancel·lar la reserva." in cos

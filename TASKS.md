@@ -23,7 +23,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
 - [x] **1.6** Mostrar les reserves pròpies i el motiu de cancel·lació quan consti. `RF-07` · `GS-07`.
   - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 53 proves aprovades amb `python -m pytest`.
   - Fer servir una reserva cancel·lada amb motiu a les dades de prova. La cancel·lació per part del personal s'implementa a la tasca 2.7.
-- [ ] **1.7** Cancel·lar una reserva pròpia pendent de recollida. `RF-08` · `GS-08`, `GS-08B`.
+- [x] **1.7** Cancel·lar una reserva pròpia pendent de recollida. `RF-08` · `GS-08`, `GS-08B`.
+  - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 60 proves aprovades amb `python -m pytest`.
 
 ## Increment 2 — Inventari i préstecs
 - [ ] **2.1** Publicar unitats de material. `RF-09` · `GS-09`.

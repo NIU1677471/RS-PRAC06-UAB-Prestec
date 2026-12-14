@@ -256,6 +256,7 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
     @requereix_rol("estudiant", "docent")
     def les_meves_reserves() -> str:
         missatge_confirmacio = session.pop("missatge_confirmacio", None)
+        missatge_error = session.pop("missatge_error_reserves", None)
         connexio = obte_connexio()
         reserves = connexio.execute(
             """SELECT r.id, r.inici, r.fi, r.estat, r.motiu_cancel_lacio,
@@ -274,13 +275,48 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             "retornada": "Retornada",
             "cancellada": "Cancel·lada",
         }
+        obte_o_crea_token_csrf()
         return render_template(
             "les_meves_reserves.html",
             titol="Les meves reserves",
             missatge_confirmacio=missatge_confirmacio,
+            missatge_error=missatge_error,
             reserves=reserves,
             etiquetes_estat=etiquetes_estat,
+            token_csrf=session.get("_csrf"),
         )
+
+    @aplicacio.post("/les-meves-reserves/<int:reserva_id>/cancella")
+    @requereix_rol("estudiant", "docent")
+    def cancella_reserva(reserva_id: int):
+        if not valida_token_csrf():
+            session["missatge_error_reserves"] = "No s'ha pogut cancel·lar la reserva."
+            return redirect(url_for("les_meves_reserves"))
+        if reserva_id < 1 or reserva_id > 2**63 - 1:
+            session["missatge_error_reserves"] = "No s'ha pogut cancel·lar la reserva."
+            return redirect(url_for("les_meves_reserves"))
+
+        connexio = obte_connexio()
+        try:
+            with connexio:
+                resultat = connexio.execute(
+                    """UPDATE reserva
+                       SET estat = 'cancellada'
+                       WHERE id = ?
+                         AND compte_id = ?
+                         AND estat = 'pendent'""",
+                    (reserva_id, g.compte["id"]),
+                )
+        except sqlite3.Error:
+            session["missatge_error_reserves"] = "No s'ha pogut cancel·lar la reserva."
+            return redirect(url_for("les_meves_reserves"))
+
+        if resultat.rowcount != 1:
+            session["missatge_error_reserves"] = "No s'ha pogut cancel·lar la reserva."
+            return redirect(url_for("les_meves_reserves"))
+
+        session["missatge_confirmacio"] = "Reserva cancel·lada correctament."
+        return redirect(url_for("les_meves_reserves"))
 
     @aplicacio.get("/inventari")
     @requereix_rol("personal")
