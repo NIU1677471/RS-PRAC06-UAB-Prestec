@@ -143,22 +143,28 @@ def test_token_csrf_invalid_rebutja_el_post_i_no_obre_sessio(client):
         assert "compte_id" not in sessio
 
 
-def test_token_csrf_no_ascii_es_rebutja_i_no_muta_sessio(client):
+def test_token_csrf_no_ascii_es_rebutja_i_no_muta_sessio(aplicacio, client):
     client.get("/")
+    with aplicacio.app_context():
+        connexio = obte_connexio()
+        compte_id = connexio.execute(
+            "SELECT id FROM compte WHERE correu = ?",
+            ("estudiant@example.test",),
+        ).fetchone()["id"]
     with client.session_transaction() as sessio:
-        sessio["compte_id"] = 77
+        sessio["compte_id"] = compte_id
         token_abans = sessio["_csrf"]
 
     resposta = client.post(
         "/",
-        data={"correu": "estudiant@example.test", "contrasenya": "prestec-demo", "_csrf": "invàlid"},
+        data={"correu": "docent@example.test", "contrasenya": "prestec-demo", "_csrf": "invàlid"},
     )
 
     assert resposta.status_code == 200
     cos = resposta.get_data(as_text=True)
     assert _conte_missatge_error(cos)
     with client.session_transaction() as sessio:
-        assert sessio.get("compte_id") == 77
+        assert sessio.get("compte_id") == compte_id
         assert sessio.get("_csrf") == token_abans
 
 

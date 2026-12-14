@@ -48,6 +48,18 @@ def comprova_credencials(correu: str, contrasenya: str) -> sqlite3.Row | None:
     return compte
 
 
+def obte_compte_actiu(compte_id: int | None) -> sqlite3.Row | None:
+    if compte_id is None:
+        return None
+    connexio = obte_connexio()
+    return connexio.execute(
+        """SELECT id, rol, correu
+           FROM compte
+           WHERE id = ? AND actiu = 1""",
+        (compte_id,),
+    ).fetchone()
+
+
 @click.command("inicialitza-bd", help="Crea l'esquema SQLite.")
 @click.option("--demo", is_flag=True, help="Afegeix comptes i material ficticis.")
 @with_appcontext

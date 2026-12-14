@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ titol ~ " · " if titol else "" }}UABPréstec</title>
+  <link href="{{ url_for('static', filename='estils.css') }}" rel="stylesheet">
+</head>
+<body>
+  <header>
+    <p class="marca"><a href="{{ url_for('portada') }}">UABPréstec</a></p>
+    {% if compte %}
+    <nav aria-label="Navegació principal">
+      <ul>
+        {% if compte["rol"] in ["estudiant", "docent"] %}
+        <li><a href="{{ url_for('cataleg') }}">Catàleg</a></li>
+        <li><a href="{{ url_for('les_meves_reserves') }}">Les meves reserves</a></li>
+        {% elif compte["rol"] == "personal" %}
+        <li><a href="{{ url_for('inventari') }}">Inventari</a></li>
+        <li><a href="{{ url_for('reserves_i_prestecs') }}">Reserves i préstecs</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    <p class="compte-sessio">{{ compte["correu"] }}</p>
+    {% endif %}
+  </header>
+  <main>
+    {% block contingut %}{% endblock %}
+  </main>
+</body>
+</html>

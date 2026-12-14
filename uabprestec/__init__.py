@@ -1,9 +1,15 @@
 import os
+from functools import wraps
 from pathlib import Path
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, abort, g, redirect, render_template, request, session, url_for
 
-from .base_dades import comprova_credencials, inicialitza_bd, tanca_connexio
+from .base_dades import (
+    comprova_credencials,
+    inicialitza_bd,
+    obte_compte_actiu,
+    tanca_connexio,
+)
 from .seguretat import obte_o_crea_token_csrf, valida_token_csrf
 
 
@@ -17,6 +23,27 @@ def _configura_clau_secreta(aplicacio: Flask) -> None:
     aplicacio.config["SECRET_KEY"] = clau
 
 
+def _esborra_sessio() -> None:
+    session.clear()
+    g.compte = None
+
+
+def requereix_rol(*rols_permesos: str):
+    def decorador(funcio):
+        @wraps(funcio)
+        def vista_protegida(*args, **kwargs):
+            compte = g.get("compte")
+            if compte is None:
+                return redirect(url_for("portada"))
+            if compte["rol"] not in rols_permesos:
+                abort(403)
+            return funcio(*args, **kwargs)
+
+        return vista_protegida
+
+    return decorador
+
+
 def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
     aplicacio = Flask(__name__)
     aplicacio.config["BASE_DADES"] = (
@@ -28,6 +55,22 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
     _configura_clau_secreta(aplicacio)
     aplicacio.teardown_appcontext(tanca_connexio)
     aplicacio.cli.add_command(inicialitza_bd)
+
+    @aplicacio.before_request
+    def carrega_compte() -> None:
+        g.compte = None
+        compte_id = session.get("compte_id")
+        if compte_id is None:
+            return
+        compte = obte_compte_actiu(compte_id)
+        if compte is None:
+            _esborra_sessio()
+            return
+        g.compte = compte
+
+    @aplicacio.context_processor
+    def injecta_navegacio():
+        return {"compte": g.get("compte")}
 
     @aplicacio.route("/", methods=["GET", "POST"])
     def portada() -> str:
@@ -45,9 +88,9 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
                     error=error,
                     correu=correu,
                     token_csrf=session.get("_csrf"),
-                    sessio_oberta=session.get("compte_id") is not None,
+                    sessio_oberta=g.get("compte") is not None,
                 )
-            session.clear()
+            _esborra_sessio()
             compte = comprova_credencials(correu, contrasenya)
             if compte is None:
                 error = MISSATGE_ERROR_ACCES
@@ -63,7 +106,29 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             error=error,
             correu=correu,
             token_csrf=session.get("_csrf"),
-            sessio_oberta=session.get("compte_id") is not None,
+            sessio_oberta=g.get("compte") is not None,
+        )
+
+    @aplicacio.get("/cataleg")
+    @requereix_rol("estudiant", "docent")
+    def cataleg() -> str:
+        return render_template("cataleg.html", titol="Catàleg")
+
+    @aplicacio.get("/les-meves-reserves")
+    @requereix_rol("estudiant", "docent")
+    def les_meves_reserves() -> str:
+        return render_template("les_meves_reserves.html", titol="Les meves reserves")
+
+    @aplicacio.get("/inventari")
+    @requereix_rol("personal")
+    def inventari() -> str:
+        return render_template("inventari.html", titol="Inventari")
+
+    @aplicacio.get("/reserves-i-prestecs")
+    @requereix_rol("personal")
+    def reserves_i_prestecs() -> str:
+        return render_template(
+            "reserves_i_prestecs.html", titol="Reserves i préstecs"
         )
 
     @aplicacio.post("/sortir")

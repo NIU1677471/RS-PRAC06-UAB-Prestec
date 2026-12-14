@@ -12,7 +12,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
   - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Codex ha verificat al contenidor oficial les 8 proves de `python -m pytest`, els casos d'acceptació de `GS-02` i dues càrregues simultànies amb dades fictícies.
 - [x] **1.3** Autenticar els comptes autoritzats. `RF-03` · `GS-03`.
   - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 19 proves aprovades amb `python -m pytest`.
-- [ ] **1.3B** Aplicar els permisos de sessió i de rol a les vistes i operacions protegides de l'increment. `RF-04` · `GS-04`.
+- [x] **1.3B** Aplicar els permisos de sessió i de rol a les vistes i operacions protegides de l'increment. `RF-04` · `GS-04`.
+  - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Suite completa al contenidor oficial: 27 proves aprovades amb `python -m pytest`.
 - [ ] **1.4** Mostrar disponibilitat del catàleg per categoria i dates. `RF-05` · `GS-05`.
   - Preparar els casos de préstec obert i de reparació amb dades de prova. Les operacions del personal s'incorporen a l'increment 2.
 - [ ] **1.5** Confirmar reserves amb una comprovació transaccional del bloqueig i la disponibilitat. `RF-06` · `GS-06`, `GS-06B`.
