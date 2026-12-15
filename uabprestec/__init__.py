@@ -377,9 +377,11 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
         data_filtre = avui
         data_filtre_raw = avui.isoformat()
         filtre_estat = "Totes"
+        vista_actual = "consulta"
 
         if request.method == "POST":
             accio = request.form.get("accio", "publicar").strip() or "publicar"
+            vista_actual = "publicacio" if accio == "publicar" else "consulta"
             data_filtre_raw = request.form.get("data_filtre", avui.isoformat()).strip()
             filtre_estat = request.form.get("filtre_estat", "Totes").strip() or "Totes"
             data_validada, err_data = valida_data_inventari(data_filtre_raw)
@@ -448,6 +450,9 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
                             obte_o_crea_token_csrf()
                             return redirect(url_for("inventari", **desti_args))
         else:
+            vista_actual = request.args.get("vista", "consulta").strip()
+            if vista_actual not in ("consulta", "publicacio"):
+                vista_actual = "consulta"
             data_filtre_raw = request.args.get("data", avui.isoformat()).strip()
             filtre_estat = request.args.get("estat", "Totes").strip() or "Totes"
             data_validada, err_data = valida_data_inventari(data_filtre_raw)
@@ -463,6 +468,7 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
 
         obte_o_crea_token_csrf()
         unitats = _llista_unitats_inventari(connexio, data_filtre, avui, filtre_estat)
+        filtres_vista = {"data": data_filtre_raw, "estat": filtre_estat}
         return render_template(
             "inventari.html",
             titol="Inventari",
@@ -476,6 +482,9 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             data_filtre=data_filtre_raw,
             filtre_estat=filtre_estat,
             estats_inventari=["Totes"] + ESTATS_INVENTARI,
+            vista_actual=vista_actual,
+            url_consulta=url_for("inventari", vista="consulta", **filtres_vista),
+            url_publicacio=url_for("inventari", vista="publicacio", **filtres_vista),
             token_csrf=session.get("_csrf"),
         )
 

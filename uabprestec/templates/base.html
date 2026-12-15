@@ -7,17 +7,18 @@
   <link href="{{ url_for('static', filename='estils.css') }}" rel="stylesheet">
 </head>
 <body>
-  <header>
+  <header class="capcalera">
     <p class="marca"><a href="{{ url_for('portada') }}">UABPréstec</a></p>
     {% if compte %}
+    {% set actiu = request.endpoint %}
     <nav aria-label="Navegació principal">
       <ul>
         {% if compte["rol"] in ["estudiant", "docent"] %}
-        <li><a href="{{ url_for('cataleg') }}">Catàleg</a></li>
-        <li><a href="{{ url_for('les_meves_reserves') }}">Les meves reserves</a></li>
+        <li><a href="{{ url_for('cataleg') }}"{% if actiu == 'cataleg' %} class="activa" aria-current="page"{% endif %}>Catàleg</a></li>
+        <li><a href="{{ url_for('les_meves_reserves') }}"{% if actiu == 'les_meves_reserves' %} class="activa" aria-current="page"{% endif %}>Les meves reserves</a></li>
         {% elif compte["rol"] == "personal" %}
-        <li><a href="{{ url_for('inventari') }}">Inventari</a></li>
-        <li><a href="{{ url_for('reserves_i_prestecs') }}">Reserves i préstecs</a></li>
+        <li><a href="{{ url_for('inventari') }}"{% if actiu == 'inventari' %} class="activa" aria-current="page"{% endif %}>Inventari</a></li>
+        <li><a href="{{ url_for('reserves_i_prestecs') }}"{% if actiu == 'reserves_i_prestecs' %} class="activa" aria-current="page"{% endif %}>Reserves i préstecs</a></li>
         {% endif %}
       </ul>
     </nav>

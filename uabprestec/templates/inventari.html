@@ -1,6 +1,16 @@
 {% extends "base.html" %}
 {% block contingut %}
 <h1>Inventari</h1>
+<nav class="vistes-inventari" aria-label="Vistes de l'inventari">
+  <ul>
+    <li>
+      <a href="{{ url_consulta }}"{% if vista_actual == 'consulta' %} class="activa" aria-current="page"{% endif %}>Consulta l'inventari</a>
+    </li>
+    <li>
+      <a href="{{ url_publicacio }}"{% if vista_actual == 'publicacio' %} class="activa" aria-current="page"{% endif %}>Publica una unitat</a>
+    </li>
+  </ul>
+</nav>
 <p>Gestiona les unitats de material.</p>
 
 {% if missatge_confirmacio %}
@@ -10,10 +20,12 @@
 <p class="error" role="alert">{{ error }}</p>
 {% endif %}
 
+{% if vista_actual == 'publicacio' %}
 <section aria-labelledby="publicar-unitat">
   <h2 id="publicar-unitat">Publica una unitat</h2>
   <form method="post" class="formulari-inventari">
     <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+    <input type="hidden" name="vista" value="publicacio">
     <input type="hidden" name="data_filtre" value="{{ data_filtre }}">
     <input type="hidden" name="filtre_estat" value="{{ filtre_estat }}">
 
@@ -29,7 +41,7 @@
     <button type="submit">Publica la unitat</button>
   </form>
 </section>
-
+{% else %}
 <section aria-labelledby="filtre-inventari">
   <h2 id="filtre-inventari">Consulta l'inventari</h2>
   {% if error_filtre %}
@@ -97,4 +109,5 @@
   <p>No hi ha cap unitat que coincideixi amb el filtre.</p>
   {% endif %}
 </section>
+{% endif %}
 {% endblock %}

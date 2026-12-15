@@ -9,6 +9,73 @@ body {
   padding: clamp(1.25rem, 8vw, 6rem);
 }
 
+.capcalera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  max-width: 39rem;
+  margin: 0 auto 1rem;
+}
+
+.capcalera .marca,
+.capcalera .compte-sessio {
+  margin: 0;
+  max-width: none;
+}
+
+.capcalera .marca a {
+  color: #172f25;
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.capcalera nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.capcalera nav a {
+  color: #355747;
+  padding-bottom: 0.15rem;
+  text-decoration: none;
+}
+
+.capcalera nav a.activa,
+.capcalera nav a[aria-current="page"] {
+  border-bottom: 0.1875rem solid #216440;
+  color: #216440;
+  font-weight: 700;
+}
+
+.capcalera .compte-sessio {
+  margin-left: auto;
+  color: #355747;
+  font-size: 0.95rem;
+}
+
+@media (min-width: 52rem) {
+  .capcalera {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .capcalera nav {
+    justify-self: center;
+  }
+
+  .capcalera .compte-sessio {
+    justify-self: end;
+    margin-left: 0;
+  }
+}
+
 main {
   max-width: 39rem;
   margin: 0 auto;
@@ -97,6 +164,33 @@ button {
   display: grid;
   gap: 0.5rem;
   max-width: 28rem;
+}
+
+.vistes-inventari {
+  margin-top: 1.25rem;
+}
+
+.vistes-inventari ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.vistes-inventari a {
+  color: #355747;
+  display: inline-block;
+  padding-bottom: 0.2rem;
+  text-decoration: none;
+}
+
+.vistes-inventari a.activa,
+.vistes-inventari a[aria-current="page"] {
+  border-bottom: 0.1875rem solid #216440;
+  color: #216440;
+  font-weight: 700;
 }
 
 .categoria-cataleg {

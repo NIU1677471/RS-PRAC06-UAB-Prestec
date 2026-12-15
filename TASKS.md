@@ -46,4 +46,10 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
   - Verificada amb OpenCode i Big Pickle des de VS Code. ZIP de 38 fitxers versionats extret en una carpeta temporal buida; 130 proves aprovades amb `python -m pytest` i Python 3.11 al contenidor oficial.
   - Segons `instruccions.txt`, la base s'ha inicialitzat i Flask ha respost HTTP 200 a http://127.0.0.1:5050/; `repositori.txt` coincideix amb l'origen de GitHub. ZIP final regenerat amb aquest `TASKS.md`.
 
+## Millora d'interfície
+
+- [x] **2.9** Separar la consulta i la publicació d'unitats a «Inventari» i destacar la secció activa al menú superior. `RF-04`, `RF-09`, `RF-10` · `GS-04`, `GS-09`, `GS-10`.
+  - Implementada amb OpenCode i Big Pickle des de VS Code. «Consulta l'inventari» és la vista per defecte amb filtres, llistat i accions de reparació; «Publica una unitat» obre el formulari i conserva dades i filtres si hi ha errors.
+  - Comprovades les dues vistes amb el compte de personal i el menú superior alineat amb `aria-current` a la secció activa. Suite completa al contenidor oficial: 136 proves aprovades amb `python -m pytest`.
+
 Les comprovacions de permisos de `GS-04` amb vistes i operacions del personal es fan a mesura que s'incorporen a l'increment 2, incloses les peticions directes a la devolució de la tasca 2.5.
