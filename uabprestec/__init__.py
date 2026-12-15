@@ -444,11 +444,130 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             token_csrf=session.get("_csrf"),
         )
 
-    @aplicacio.get("/reserves-i-prestecs")
+    def _llista_reserves_pendents(connexio: sqlite3.Connection):
+        return connexio.execute(
+            """
+            SELECT r.id, r.inici, r.fi, r.estat,
+                   c.correu AS correu_usuari,
+                   m.nom AS nom_model, m.categoria,
+                   u.codi_inventari
+            FROM reserva r
+            JOIN compte c ON c.id = r.compte_id
+            JOIN unitat u ON u.id = r.unitat_id
+            JOIN model_material m ON m.id = u.model_id
+            WHERE r.estat = 'pendent'
+            ORDER BY r.inici ASC, r.fi ASC, r.id ASC
+            """
+        ).fetchall()
+
+    def _registra_recollida(connexio: sqlite3.Connection, reserva_id: int, avui: date) -> tuple[bool, str]:
+        connexio.execute("BEGIN IMMEDIATE")
+        try:
+            reserva = connexio.execute(
+                """
+                SELECT r.id, r.unitat_id, r.inici, r.fi, r.estat, u.en_reparacio
+                FROM reserva r
+                JOIN unitat u ON u.id = r.unitat_id
+                WHERE r.id = ?
+                """,
+                (reserva_id,),
+            ).fetchone()
+            if reserva is None:
+                connexio.rollback()
+                return False, "No s'ha trobat la reserva."
+            if reserva["estat"] != "pendent":
+                connexio.rollback()
+                return False, "La reserva ja no està pendent."
+
+            avui_iso = avui.isoformat()
+            if avui_iso < reserva["inici"] or avui_iso > reserva["fi"]:
+                connexio.rollback()
+                return False, "La recollida només es pot registrar dins de l'interval de la reserva."
+
+            prestec_obert = connexio.execute(
+                """
+                SELECT 1
+                FROM prestec p
+                JOIN reserva r ON r.id = p.reserva_id
+                WHERE r.unitat_id = ?
+                  AND p.devolucio IS NULL
+                  AND r.id != ?
+                LIMIT 1
+                """,
+                (reserva["unitat_id"], reserva_id),
+            ).fetchone()
+            if prestec_obert is not None or reserva["en_reparacio"]:
+                connexio.rollback()
+                return False, "Cal resoldre la incidència abans de registrar la recollida."
+
+            resultat = connexio.execute(
+                """
+                UPDATE reserva
+                SET estat = 'recollida'
+                WHERE id = ? AND estat = 'pendent'
+                """,
+                (reserva_id,),
+            )
+            if resultat.rowcount != 1:
+                connexio.rollback()
+                return False, "La reserva ja no està pendent."
+
+            connexio.execute(
+                """
+                INSERT INTO prestec (reserva_id, recollida, termini, devolucio)
+                VALUES (?, ?, ?, NULL)
+                """,
+                (reserva_id, avui_iso, reserva["fi"]),
+            )
+            connexio.commit()
+            return True, "Recollida registrada correctament."
+        except Exception:
+            connexio.rollback()
+            raise
+
+    @aplicacio.route("/reserves-i-prestecs", methods=["GET", "POST"])
     @requereix_rol("personal")
     def reserves_i_prestecs() -> str:
+        connexio = obte_connexio()
+        missatge = session.pop("missatge_reserves_prestecs", None)
+        error = session.pop("error_reserves_prestecs", None)
+        avui = data_referencia(aplicacio.config)
+
+        if request.method == "POST":
+            if not valida_token_csrf():
+                session["error_reserves_prestecs"] = "La petició no és vàlida."
+                return redirect(url_for("reserves_i_prestecs"))
+            reserva_id_raw = request.form.get("reserva_id", "").strip()
+            try:
+                reserva_id = int(reserva_id_raw)
+            except (TypeError, ValueError):
+                session["error_reserves_prestecs"] = "La sol·licitud de recollida no és vàlida."
+                return redirect(url_for("reserves_i_prestecs"))
+            if reserva_id < 1:
+                session["error_reserves_prestecs"] = "La sol·licitud de recollida no és vàlida."
+                return redirect(url_for("reserves_i_prestecs"))
+
+            try:
+                ok, missatge_op = _registra_recollida(connexio, reserva_id, avui)
+            except sqlite3.Error:
+                session["error_reserves_prestecs"] = "No s'ha pogut registrar la recollida."
+            else:
+                if ok:
+                    session["missatge_reserves_prestecs"] = missatge_op
+                else:
+                    session["error_reserves_prestecs"] = missatge_op
+            return redirect(url_for("reserves_i_prestecs"))
+
+        obte_o_crea_token_csrf()
+        reserves_pendents = _llista_reserves_pendents(connexio)
         return render_template(
-            "reserves_i_prestecs.html", titol="Reserves i préstecs"
+            "reserves_i_prestecs.html",
+            titol="Reserves i préstecs",
+            reserves_pendents=reserves_pendents,
+            missatge=missatge,
+            error=error,
+            data_referencia=avui.isoformat(),
+            token_csrf=session.get("_csrf"),
         )
 
     @aplicacio.post("/sortir")

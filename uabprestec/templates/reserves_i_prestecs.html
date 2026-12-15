@@ -2,4 +2,54 @@
 {% block contingut %}
 <h1>Reserves i préstecs</h1>
 <p>Gestiona les reserves, els préstecs i les incidències.</p>
+<p><strong>Data de referència:</strong> {{ data_referencia }}</p>
+
+{% if missatge %}
+<p class="avis" role="status">{{ missatge }}</p>
+{% endif %}
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% endif %}
+
+<section aria-labelledby="reserves-pendents">
+  <h2 id="reserves-pendents">Reserves pendents de recollida</h2>
+  {% if reserves_pendents %}
+  <div class="taula-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Reserva</th>
+          <th>Usuari</th>
+          <th>Material</th>
+          <th>Unitat</th>
+          <th>Inici</th>
+          <th>Fi</th>
+          <th>Acció</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reserva in reserves_pendents %}
+        <tr>
+          <td>{{ reserva["id"] }}</td>
+          <td>{{ reserva["correu_usuari"] }}</td>
+          <td>{{ reserva["nom_model"] }} ({{ reserva["categoria"] }})</td>
+          <td>{{ reserva["codi_inventari"] }}</td>
+          <td>{{ reserva["inici"] }}</td>
+          <td>{{ reserva["fi"] }}</td>
+          <td>
+            <form method="post" class="formulari-inline">
+              <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+              <input type="hidden" name="reserva_id" value="{{ reserva['id'] }}">
+              <button type="submit">Registra la recollida</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>No hi ha reserves pendents de recollida.</p>
+  {% endif %}
+</section>
 {% endblock %}
