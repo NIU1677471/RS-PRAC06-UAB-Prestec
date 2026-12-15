@@ -61,6 +61,7 @@
           <th>Model</th>
           <th>Categoria</th>
           <th>Estat</th>
+          <th>Acció</th>
         </tr>
       </thead>
       <tbody>
@@ -71,6 +72,21 @@
           <td>{{ unitat["categoria"] }}</td>
           <td>
             {{ unitat["estat"] }}{% if not unitat["publicada"] %} (unitat sense publicar){% endif %}
+          </td>
+          <td>
+            <form method="post" class="formulari-inline">
+              <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+              <input type="hidden" name="unitat_id" value="{{ unitat['id'] }}">
+              <input type="hidden" name="data_filtre" value="{{ data_filtre }}">
+              <input type="hidden" name="filtre_estat" value="{{ filtre_estat }}">
+              {% if unitat["en_reparacio"] %}
+              <input type="hidden" name="accio" value="activar">
+              <button type="submit">Torna a activar</button>
+              {% else %}
+              <input type="hidden" name="accio" value="marcar_reparacio">
+              <button type="submit">Marca en reparació</button>
+              {% endif %}
+            </form>
           </td>
         </tr>
         {% endfor %}

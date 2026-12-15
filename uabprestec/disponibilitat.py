@@ -261,6 +261,7 @@ def llista_inventari(
                 "nom_model": fila["nom_model"],
                 "categoria": fila["categoria"],
                 "publicada": bool(fila["publicada"]),
+                "en_reparacio": bool(fila["en_reparacio"]),
                 "estat": estat,
             }
         )

@@ -366,7 +366,7 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
     def inventari() -> str:
         connexio = obte_connexio()
         missatge_confirmacio = session.pop("missatge_confirmacio_inventari", None)
-        error = None
+        error = session.pop("error_inventari", None)
         error_filtre = None
         codi_inventari = ""
         nom_model = ""
@@ -377,41 +377,74 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
         filtre_estat = "Totes"
 
         if request.method == "POST":
-            codi_inventari = request.form.get("codi_inventari", "").strip()
-            nom_model = request.form.get("nom_model", "").strip()
-            categoria = request.form.get("categoria", "").strip()
+            accio = request.form.get("accio", "publicar").strip() or "publicar"
             data_filtre_raw = request.form.get("data_filtre", avui.isoformat()).strip()
             filtre_estat = request.form.get("filtre_estat", "Totes").strip() or "Totes"
-
             data_validada, err_data = valida_data_inventari(data_filtre_raw)
             if err_data is None:
                 data_filtre = data_validada
             if filtre_estat not in ["Totes"] + ESTATS_INVENTARI:
                 filtre_estat = "Totes"
 
+            desti_args = {}
+            if data_filtre != avui or filtre_estat != "Totes":
+                desti_args = {"data": data_filtre.isoformat(), "estat": filtre_estat}
+
             if not valida_token_csrf():
+                if accio in ("marcar_reparacio", "activar"):
+                    session["error_inventari"] = "La petició no és vàlida."
+                    return redirect(url_for("inventari", **desti_args))
                 error = "La petició no és vàlida."
-            elif not codi_inventari:
-                error = "Cal indicar el codi d'inventari."
-            elif not nom_model:
-                error = "Cal indicar el nom del model."
-            elif not categoria:
-                error = "Cal indicar la categoria."
-            else:
+                codi_inventari = request.form.get("codi_inventari", "").strip()
+                nom_model = request.form.get("nom_model", "").strip()
+                categoria = request.form.get("categoria", "").strip()
+            elif accio in ("marcar_reparacio", "activar"):
+                unitat_id_raw = request.form.get("unitat_id", "").strip()
                 try:
-                    creada, error = _publica_unitat_inventari(
-                        connexio, codi_inventari, nom_model, categoria
+                    unitat_id = int(unitat_id_raw)
+                except (TypeError, ValueError):
+                    session["error_inventari"] = "La sol·licitud no és vàlida."
+                    return redirect(url_for("inventari", **desti_args))
+                nou_valor = 1 if accio == "marcar_reparacio" else 0
+                try:
+                    resultat = connexio.execute(
+                        "UPDATE unitat SET en_reparacio = ? WHERE id = ?",
+                        (nou_valor, unitat_id),
                     )
+                    connexio.commit()
                 except sqlite3.Error:
-                    error = "No s'ha pogut publicar la unitat."
+                    session["error_inventari"] = "No s'ha pogut actualitzar la unitat."
+                    return redirect(url_for("inventari", **desti_args))
+                if resultat.rowcount != 1:
+                    session["error_inventari"] = "No s'ha trobat la unitat."
+                    return redirect(url_for("inventari", **desti_args))
+                session["missatge_confirmacio_inventari"] = (
+                    "Unitat marcada en reparació." if nou_valor else "Unitat activada."
+                )
+                return redirect(url_for("inventari", **desti_args))
+            else:
+                codi_inventari = request.form.get("codi_inventari", "").strip()
+                nom_model = request.form.get("nom_model", "").strip()
+                categoria = request.form.get("categoria", "").strip()
+
+                if not codi_inventari:
+                    error = "Cal indicar el codi d'inventari."
+                elif not nom_model:
+                    error = "Cal indicar el nom del model."
+                elif not categoria:
+                    error = "Cal indicar la categoria."
                 else:
-                    if creada:
-                        session["missatge_confirmacio_inventari"] = "Unitat publicada correctament."
-                        obte_o_crea_token_csrf()
-                        desti_args = {}
-                        if data_filtre != avui or filtre_estat != "Totes":
-                            desti_args = {"data": data_filtre.isoformat(), "estat": filtre_estat}
-                        return redirect(url_for("inventari", **desti_args))
+                    try:
+                        creada, error = _publica_unitat_inventari(
+                            connexio, codi_inventari, nom_model, categoria
+                        )
+                    except sqlite3.Error:
+                        error = "No s'ha pogut publicar la unitat."
+                    else:
+                        if creada:
+                            session["missatge_confirmacio_inventari"] = "Unitat publicada correctament."
+                            obte_o_crea_token_csrf()
+                            return redirect(url_for("inventari", **desti_args))
         else:
             data_filtre_raw = request.args.get("data", avui.isoformat()).strip()
             filtre_estat = request.args.get("estat", "Totes").strip() or "Totes"
