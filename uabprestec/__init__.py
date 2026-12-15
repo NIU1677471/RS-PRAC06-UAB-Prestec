@@ -121,6 +121,15 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             return
         g.compte = compte
 
+    @aplicacio.after_request
+    def tipus_css(resposta):
+        # El tipus MIME del CSS no ha de dependre de la configuració del sistema.
+        if (request.endpoint == "static"
+                and request.view_args.get("filename") == "estils.css"
+                and resposta.status_code in (200, 206)):
+            resposta.mimetype = "text/css"
+        return resposta
+
     @aplicacio.context_processor
     def injecta_navegacio():
         return {"compte": g.get("compte")}
@@ -407,6 +416,9 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
                 try:
                     unitat_id = int(unitat_id_raw)
                 except (TypeError, ValueError):
+                    session["error_inventari"] = "La sol·licitud no és vàlida."
+                    return redirect(url_for("inventari", **desti_args))
+                if unitat_id < 1 or unitat_id > 2**63 - 1:
                     session["error_inventari"] = "La sol·licitud no és vàlida."
                     return redirect(url_for("inventari", **desti_args))
                 nou_valor = 1 if accio == "marcar_reparacio" else 0
@@ -859,7 +871,7 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
                 except (TypeError, ValueError):
                     session["error_reserves_prestecs"] = "La sol·licitud de devolució no és vàlida."
                     return redirect(url_for("reserves_i_prestecs", vista=vista))
-                if prestec_id < 1:
+                if prestec_id < 1 or prestec_id > 2**63 - 1:
                     session["error_reserves_prestecs"] = "La sol·licitud de devolució no és vàlida."
                     return redirect(url_for("reserves_i_prestecs", vista=vista))
                 try:

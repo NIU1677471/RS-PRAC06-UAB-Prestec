@@ -59,8 +59,9 @@ def test_gs_02_carrega_dades_sense_duplicar_ni_sobreescriure(aplicacio):
         assert sorted(compte["rol"] for compte in comptes) == [
             "docent", "estudiant", "personal",
         ]
-        assert len(models) == len(unitats) == 4
-        assert sum(unitat["publicada"] for unitat in unitats) == 3
+        assert len(models) == 5
+        assert len(unitats) == 6
+        assert sum(unitat["publicada"] for unitat in unitats) == 5
         assert connexio.execute(consulta, ("9000001",)).fetchone()[0] == resum
 
 
@@ -131,8 +132,8 @@ def test_demo_preserva_material_propi_preexistent(aplicacio):
             "SELECT codi_inventari FROM unitat WHERE codi_inventari = 'PROPI-001'"
         ).fetchone()
         assert propi is not None
-        assert connexio.execute("SELECT COUNT(*) FROM model_material").fetchone()[0] == 5
-        assert connexio.execute("SELECT COUNT(*) FROM unitat").fetchone()[0] == 5
+        assert connexio.execute("SELECT COUNT(*) FROM model_material").fetchone()[0] == 6
+        assert connexio.execute("SELECT COUNT(*) FROM unitat").fetchone()[0] == 7
 
 
 def test_conflicte_correu_demo_amb_niu_diferent_reverteix(aplicacio):
@@ -199,5 +200,5 @@ def test_demo_conserva_compte_existent_si_correu_demo_lliure(aplicacio):
         assert compte["actiu"] == 0
         comptes = connexio.execute("SELECT niu FROM compte ORDER BY niu").fetchall()
         assert [c["niu"] for c in comptes] == ["9000001", "9000002", "9000003"]
-        assert connexio.execute("SELECT COUNT(*) FROM model_material").fetchone()[0] == 4
-        assert connexio.execute("SELECT COUNT(*) FROM unitat").fetchone()[0] == 4
+        assert connexio.execute("SELECT COUNT(*) FROM model_material").fetchone()[0] == 5
+        assert connexio.execute("SELECT COUNT(*) FROM unitat").fetchone()[0] == 6

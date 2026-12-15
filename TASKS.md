@@ -61,3 +61,10 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
   - Comprovats a Chrome els quatre blocs en dues columnes a 1440 px, els estats buits, la consulta individual i el retorn després d'una recollida. A 390 px, els blocs s'apilen.
 
 Les comprovacions de permisos de `GS-04` amb vistes i operacions del personal es fan a mesura que s'incorporen a l'increment 2, incloses les peticions directes a la devolució de la tasca 2.5.
+
+## Revisió de lliurament
+
+- [x] **2.12** Revisar l'arrencada des d'una còpia neta, l'accés de demostració i la compatibilitat del CSS. `RF-01`, `RF-02`, `RF-03`, `RF-13`, `RF-14` · `GS-01`, `GS-02`, `GS-03`, `GS-13`, `GS-14`.
+  - Integrat el pedaç de revisió preparat amb ChatGPT. Documenta l'arrencada amb `--demo`, fixa el tipus MIME del CSS, afegeix un kit Arduino i una segona unitat de portàtil, i valida els identificadors de devolucions i reparacions abans de consultar SQLite.
+  - Revisades les proves amb OpenCode i el model `opencode/big-pickle`. Des d'un ZIP extret en una carpeta buida, s'ha executat dues vegades `inicialitza-bd --demo` i s'han superat les 153 proves amb `python -m pytest -q` al contenidor oficial amb Python 3.11.
+  - A Chrome de Windows, verificats l'accés amb els tres comptes, el catàleg amb el kit Arduino i l'aplicació del full d'estils servit com a `text/css`.

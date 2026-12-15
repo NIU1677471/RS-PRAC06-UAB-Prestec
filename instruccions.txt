@@ -1,19 +1,44 @@
 Arrencada local d'UABPréstec
 
-Executa aquestes comandes des de l'arrel del projecte amb Python 3.11 o posterior.
+Executa les comandes des de l'arrel del projecte amb Python 3.11.
 
+Linux / macOS:
     python3 -m venv .venv
     source .venv/bin/activate
     python -m pip install -r requirements.txt
-    python -m flask --app uabprestec:crea_app inicialitza-bd
+
+Windows (PowerShell):
+    py -3.11 -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe -m flask --app uabprestec:crea_app inicialitza-bd --demo
+    .\.venv\Scripts\python.exe -m flask --app uabprestec:crea_app run --port 5050
+
+Linux / macOS (amb l'entorn activat) o Dev Container:
+    python -m flask --app uabprestec:crea_app inicialitza-bd --demo
     python -m flask --app uabprestec:crea_app run --port 5050
 
-Al PowerShell de Windows, crea l'entorn amb `py -3.11 -m venv .venv` i
-activa'l amb `.\.venv\Scripts\Activate.ps1`. La resta de comandes són les mateixes.
+Dins del Dev Container oficial, les dependències s'instal·len durant la
+creació. Si cal, executa `python -m pip install -r requirements.txt`.
+Si el port 5050 no es redirigeix automàticament, obre la pestanya Ports de
+VS Code i redirigeix el port 5050. Obre l'URL local que indiqui VS Code.
 
 Obre http://127.0.0.1:5050/ al navegador.
-La inicialització crea l'esquema a `instance/uabprestec.sqlite3`.
-Per carregar també els comptes i el material ficticis de demostració, usa de
-manera explícita `python -m flask --app uabprestec:crea_app inicialitza-bd --demo`.
+Si el port 5050 està ocupat, arrenca Flask amb `--port 5058` i obre
+http://127.0.0.1:5058/.
 
-Per executar les proves, fes servir python -m pytest amb l'entorn activat.
+Comptes ficticis de demostració (contrasenya: prestec-demo):
+    estudiant@example.test
+    docent@example.test
+    personal@example.test
+
+La inicialització crea l'esquema a `instance/uabprestec.sqlite3`.
+L'opció --demo és necessària per carregar els comptes i el material ficticis.
+Es pot repetir sense duplicar ni sobreescriure les dades existents.
+Sense --demo, només es crea l'esquema buit.
+No obris les plantilles HTML directament: cal accedir-hi a través de Flask.
+Si el navegador conserva una versió antiga del CSS, recarrega amb Ctrl+F5.
+
+Proves automatitzades:
+    python -m pytest
+A Windows sense activar l'entorn:
+    .\.venv\Scripts\python.exe -m pytest
