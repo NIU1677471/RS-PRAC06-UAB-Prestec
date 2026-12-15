@@ -2,4 +2,57 @@
 {% block contingut %}
 <h1>Inventari</h1>
 <p>Gestiona les unitats de material.</p>
+
+{% if missatge_confirmacio %}
+<p class="avis" role="status">{{ missatge_confirmacio }}</p>
+{% endif %}
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% endif %}
+
+<section aria-labelledby="publicar-unitat">
+  <h2 id="publicar-unitat">Publica una unitat</h2>
+  <form method="post" class="formulari-inventari">
+    <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+
+    <label for="codi_inventari">Codi d'inventari</label>
+    <input id="codi_inventari" name="codi_inventari" type="text" value="{{ codi_inventari }}">
+
+    <label for="nom_model">Nom del model</label>
+    <input id="nom_model" name="nom_model" type="text" value="{{ nom_model }}">
+
+    <label for="categoria">Categoria</label>
+    <input id="categoria" name="categoria" type="text" value="{{ categoria }}">
+
+    <button type="submit">Publica la unitat</button>
+  </form>
+</section>
+
+<section aria-labelledby="llistat-inventari">
+  <h2 id="llistat-inventari">Unitats registrades</h2>
+  {% if unitats %}
+  <div class="taula-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Codi</th>
+          <th>Model</th>
+          <th>Categoria</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for unitat in unitats %}
+        <tr>
+          <td>{{ unitat["codi_inventari"] }}</td>
+          <td>{{ unitat["nom_model"] }}</td>
+          <td>{{ unitat["categoria"] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>No hi ha cap unitat registrada.</p>
+  {% endif %}
+</section>
 {% endblock %}

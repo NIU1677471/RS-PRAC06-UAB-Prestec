@@ -92,6 +92,13 @@ button {
   max-width: 28rem;
 }
 
+.formulari-inventari {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+
 .categoria-cataleg {
   margin-top: 1.5rem;
   margin-bottom: 0.25rem;
@@ -133,4 +140,23 @@ button {
 .formulari-reserva button[disabled] {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.taula-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.75rem;
+}
+
+th,
+td {
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid #d8e5db;
+  text-align: left;
+  vertical-align: top;
 }

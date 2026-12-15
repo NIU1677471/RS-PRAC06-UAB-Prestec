@@ -318,10 +318,100 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
         session["missatge_confirmacio"] = "Reserva cancel·lada correctament."
         return redirect(url_for("les_meves_reserves"))
 
-    @aplicacio.get("/inventari")
+    def _llista_unitats_inventari(connexio: sqlite3.Connection):
+        return connexio.execute(
+            """SELECT u.codi_inventari, m.nom AS nom_model, m.categoria
+               FROM unitat u
+               JOIN model_material m ON m.id = u.model_id
+               ORDER BY u.codi_inventari ASC, u.id ASC"""
+        ).fetchall()
+
+    def _publica_unitat_inventari(
+        connexio: sqlite3.Connection, codi: str, nom_model: str, categoria: str
+    ) -> tuple[bool, str | None]:
+        connexio.execute("BEGIN IMMEDIATE")
+        try:
+            existent = connexio.execute(
+                "SELECT id FROM unitat WHERE codi_inventari = ?",
+                (codi,),
+            ).fetchone()
+            if existent is not None:
+                connexio.rollback()
+                return False, "El codi d'inventari ja existeix."
+
+            model = connexio.execute(
+                "SELECT id FROM model_material WHERE nom = ? AND categoria = ?",
+                (nom_model, categoria),
+            ).fetchone()
+            if model is None:
+                cursor = connexio.execute(
+                    "INSERT INTO model_material (nom, categoria) VALUES (?, ?)",
+                    (nom_model, categoria),
+                )
+                model_id = cursor.lastrowid
+            else:
+                model_id = model["id"]
+
+            connexio.execute(
+                """INSERT INTO unitat (model_id, codi_inventari, publicada, en_reparacio)
+                   VALUES (?, ?, 1, 0)""",
+                (model_id, codi),
+            )
+            connexio.commit()
+            return True, None
+        except Exception:
+            connexio.rollback()
+            raise
+
+    @aplicacio.route("/inventari", methods=["GET", "POST"])
     @requereix_rol("personal")
     def inventari() -> str:
-        return render_template("inventari.html", titol="Inventari")
+        connexio = obte_connexio()
+        missatge_confirmacio = session.pop("missatge_confirmacio_inventari", None)
+        error = None
+        codi_inventari = ""
+        nom_model = ""
+        categoria = ""
+
+        if request.method == "POST":
+            codi_inventari = request.form.get("codi_inventari", "").strip()
+            nom_model = request.form.get("nom_model", "").strip()
+            categoria = request.form.get("categoria", "").strip()
+
+            if not valida_token_csrf():
+                error = "La petició no és vàlida."
+            elif not codi_inventari:
+                error = "Cal indicar el codi d'inventari."
+            elif not nom_model:
+                error = "Cal indicar el nom del model."
+            elif not categoria:
+                error = "Cal indicar la categoria."
+            else:
+                try:
+                    creada, error = _publica_unitat_inventari(
+                        connexio, codi_inventari, nom_model, categoria
+                    )
+                except sqlite3.Error:
+                    error = "No s'ha pogut publicar la unitat."
+                else:
+                    if creada:
+                        session["missatge_confirmacio_inventari"] = "Unitat publicada correctament."
+                        obte_o_crea_token_csrf()
+                        return redirect(url_for("inventari"))
+
+        obte_o_crea_token_csrf()
+        unitats = _llista_unitats_inventari(connexio)
+        return render_template(
+            "inventari.html",
+            titol="Inventari",
+            unitats=unitats,
+            error=error,
+            missatge_confirmacio=missatge_confirmacio,
+            codi_inventari=codi_inventari,
+            nom_model=nom_model,
+            categoria=categoria,
+            token_csrf=session.get("_csrf"),
+        )
 
     @aplicacio.get("/reserves-i-prestecs")
     @requereix_rol("personal")
