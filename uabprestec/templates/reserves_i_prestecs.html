@@ -11,6 +11,20 @@
 <p class="error" role="alert">{{ error }}</p>
 {% endif %}
 
+<section aria-labelledby="filtres-operacions">
+  <h2 id="filtres-operacions">Consulta</h2>
+  <form method="get" class="formulari-inventari">
+    <label for="vista">Filtre</label>
+    <select id="vista" name="vista">
+      {% for clau, etiqueta in filtres.items() %}
+      <option value="{{ clau }}"{% if clau == vista %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Mostra</button>
+  </form>
+</section>
+
+{% if vista == 'pendents' %}
 <section aria-labelledby="reserves-pendents">
   <h2 id="reserves-pendents">Reserves pendents de recollida</h2>
   {% if reserves_pendents %}
@@ -40,6 +54,7 @@
             <form method="post" class="formulari-inline">
               <input type="hidden" name="_csrf" value="{{ token_csrf }}">
               <input type="hidden" name="reserva_id" value="{{ reserva['id'] }}">
+              <input type="hidden" name="vista" value="{{ vista }}">
               <button type="submit">Registra la recollida</button>
             </form>
           </td>
@@ -52,4 +67,121 @@
   <p>No hi ha reserves pendents de recollida.</p>
   {% endif %}
 </section>
+{% endif %}
+
+{% if vista == 'en_curs' %}
+<section aria-labelledby="prestecs-en-curs">
+  <h2 id="prestecs-en-curs">Préstecs en curs</h2>
+  {% if prestecs_en_curs %}
+  <div class="taula-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Préstec</th>
+          <th>Reserva</th>
+          <th>Usuari</th>
+          <th>Material</th>
+          <th>Unitat</th>
+          <th>Recollida</th>
+          <th>Termini</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in prestecs_en_curs %}
+        <tr>
+          <td>{{ p["prestec_id"] }}</td>
+          <td>{{ p["reserva_id"] }}</td>
+          <td>{{ p["correu_usuari"] }}</td>
+          <td>{{ p["nom_model"] }} ({{ p["categoria"] }})</td>
+          <td>{{ p["codi_inventari"] }}</td>
+          <td>{{ p["recollida"] }}</td>
+          <td>{{ p["termini"] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>No hi ha préstecs en curs.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if vista == 'endarreriments' %}
+<section aria-labelledby="endarreriments">
+  <h2 id="endarreriments">Endarreriments</h2>
+  {% if endarreriments %}
+  <div class="taula-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Préstec</th>
+          <th>Reserva</th>
+          <th>Usuari</th>
+          <th>Material</th>
+          <th>Unitat</th>
+          <th>Recollida</th>
+          <th>Termini</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in endarreriments %}
+        <tr>
+          <td>{{ p["prestec_id"] }}</td>
+          <td>{{ p["reserva_id"] }}</td>
+          <td>{{ p["correu_usuari"] }}</td>
+          <td>{{ p["nom_model"] }} ({{ p["categoria"] }})</td>
+          <td>{{ p["codi_inventari"] }}</td>
+          <td>{{ p["recollida"] }}</td>
+          <td>{{ p["termini"] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>No hi ha préstecs endarrerits.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if vista == 'incidencies' %}
+<section aria-labelledby="incidencies-recollida">
+  <h2 id="incidencies-recollida">Incidències de recollida</h2>
+  {% if incidencies %}
+  <div class="taula-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Reserva</th>
+          <th>Usuari</th>
+          <th>Material</th>
+          <th>Unitat</th>
+          <th>Inici</th>
+          <th>Fi</th>
+          <th>Motiu</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reserva in incidencies %}
+        <tr>
+          <td>{{ reserva["id"] }}</td>
+          <td>{{ reserva["correu_usuari"] }}</td>
+          <td>{{ reserva["nom_model"] }} ({{ reserva["categoria"] }})</td>
+          <td>{{ reserva["codi_inventari"] }}</td>
+          <td>{{ reserva["inici"] }}</td>
+          <td>{{ reserva["fi"] }}</td>
+          <td>
+            {% if reserva["en_reparacio"] %}Unitat en reparació{% else %}Unitat en préstec{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>No hi ha incidències de recollida.</p>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

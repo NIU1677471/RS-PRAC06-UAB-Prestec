@@ -460,6 +460,81 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             """
         ).fetchall()
 
+    def _llista_prestecs_en_curs(connexio: sqlite3.Connection):
+        return connexio.execute(
+            """
+            SELECT p.id AS prestec_id, p.recollida, p.termini,
+                   r.id AS reserva_id, r.inici, r.fi,
+                   c.correu AS correu_usuari,
+                   m.nom AS nom_model, m.categoria,
+                   u.codi_inventari
+            FROM prestec p
+            JOIN reserva r ON r.id = p.reserva_id
+            JOIN compte c ON c.id = r.compte_id
+            JOIN unitat u ON u.id = r.unitat_id
+            JOIN model_material m ON m.id = u.model_id
+            WHERE p.devolucio IS NULL
+            ORDER BY p.termini ASC, p.recollida ASC, p.id ASC
+            """
+        ).fetchall()
+
+    def _llista_endarreriments(connexio: sqlite3.Connection, avui: date):
+        return connexio.execute(
+            """
+            SELECT p.id AS prestec_id, p.recollida, p.termini,
+                   r.id AS reserva_id, r.inici, r.fi,
+                   c.correu AS correu_usuari,
+                   m.nom AS nom_model, m.categoria,
+                   u.codi_inventari
+            FROM prestec p
+            JOIN reserva r ON r.id = p.reserva_id
+            JOIN compte c ON c.id = r.compte_id
+            JOIN unitat u ON u.id = r.unitat_id
+            JOIN model_material m ON m.id = u.model_id
+            WHERE p.devolucio IS NULL
+              AND p.termini < ?
+            ORDER BY p.termini ASC, p.recollida ASC, p.id ASC
+            """,
+            (avui.isoformat(),),
+        ).fetchall()
+
+    def _llista_incidencies_recollida(connexio: sqlite3.Connection, avui: date):
+        return connexio.execute(
+            """
+            SELECT r.id, r.inici, r.fi, r.estat,
+                   c.correu AS correu_usuari,
+                   m.nom AS nom_model, m.categoria,
+                   u.codi_inventari,
+                   CASE WHEN u.en_reparacio = 1 THEN 1 ELSE 0 END AS en_reparacio,
+                   EXISTS (
+                       SELECT 1
+                       FROM prestec p2
+                       JOIN reserva r2 ON r2.id = p2.reserva_id
+                       WHERE r2.unitat_id = u.id
+                         AND p2.devolucio IS NULL
+                   ) AS te_prestec_obert
+            FROM reserva r
+            JOIN compte c ON c.id = r.compte_id
+            JOIN unitat u ON u.id = r.unitat_id
+            JOIN model_material m ON m.id = u.model_id
+            WHERE r.estat = 'pendent'
+              AND r.inici <= :avui
+              AND r.fi >= :avui
+              AND (
+                  u.en_reparacio = 1
+                  OR EXISTS (
+                      SELECT 1
+                      FROM prestec p2
+                      JOIN reserva r2 ON r2.id = p2.reserva_id
+                      WHERE r2.unitat_id = u.id
+                        AND p2.devolucio IS NULL
+                  )
+              )
+            ORDER BY r.inici ASC, r.fi ASC, r.id ASC
+            """,
+            {"avui": avui.isoformat()},
+        ).fetchall()
+
     def _registra_recollida(connexio: sqlite3.Connection, reserva_id: int, avui: date) -> tuple[bool, str]:
         connexio.execute("BEGIN IMMEDIATE")
         try:
@@ -532,20 +607,30 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
         missatge = session.pop("missatge_reserves_prestecs", None)
         error = session.pop("error_reserves_prestecs", None)
         avui = data_referencia(aplicacio.config)
+        filtres = {
+            "pendents": "Reserves pendents de recollida",
+            "en_curs": "Préstecs en curs",
+            "endarreriments": "Endarreriments",
+            "incidencies": "Incidències de recollida",
+        }
 
         if request.method == "POST":
+            vista = request.form.get("vista", "pendents").strip() or "pendents"
+            if vista not in filtres:
+                vista = "pendents"
             if not valida_token_csrf():
                 session["error_reserves_prestecs"] = "La petició no és vàlida."
-                return redirect(url_for("reserves_i_prestecs"))
+                return redirect(url_for("reserves_i_prestecs", vista=vista))
+
             reserva_id_raw = request.form.get("reserva_id", "").strip()
             try:
                 reserva_id = int(reserva_id_raw)
             except (TypeError, ValueError):
                 session["error_reserves_prestecs"] = "La sol·licitud de recollida no és vàlida."
-                return redirect(url_for("reserves_i_prestecs"))
+                return redirect(url_for("reserves_i_prestecs", vista=vista))
             if reserva_id < 1:
                 session["error_reserves_prestecs"] = "La sol·licitud de recollida no és vàlida."
-                return redirect(url_for("reserves_i_prestecs"))
+                return redirect(url_for("reserves_i_prestecs", vista=vista))
 
             try:
                 ok, missatge_op = _registra_recollida(connexio, reserva_id, avui)
@@ -556,14 +641,27 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
                     session["missatge_reserves_prestecs"] = missatge_op
                 else:
                     session["error_reserves_prestecs"] = missatge_op
-            return redirect(url_for("reserves_i_prestecs"))
+            return redirect(url_for("reserves_i_prestecs", vista=vista))
+
+        vista = request.args.get("vista", "pendents").strip() or "pendents"
+        if vista not in filtres:
+            vista = "pendents"
+
+        reserves_pendents = _llista_reserves_pendents(connexio)
+        prestecs_en_curs = _llista_prestecs_en_curs(connexio)
+        endarreriments = _llista_endarreriments(connexio, avui)
+        incidencies = _llista_incidencies_recollida(connexio, avui)
 
         obte_o_crea_token_csrf()
-        reserves_pendents = _llista_reserves_pendents(connexio)
         return render_template(
             "reserves_i_prestecs.html",
             titol="Reserves i préstecs",
             reserves_pendents=reserves_pendents,
+            prestecs_en_curs=prestecs_en_curs,
+            endarreriments=endarreriments,
+            incidencies=incidencies,
+            vista=vista,
+            filtres=filtres,
             missatge=missatge,
             error=error,
             data_referencia=avui.isoformat(),
