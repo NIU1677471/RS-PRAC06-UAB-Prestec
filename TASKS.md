@@ -39,7 +39,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
   - Implementada amb OpenCode 2.5.1 i Big Pickle des de VS Code. Suite completa al contenidor oficial: 111 proves aprovades amb `python -m pytest`.
 - [x] **2.6** Marcar una unitat en reparació i tornar-la a activar. `RF-14` · `GS-14`.
   - Implementada amb OpenCode i Big Pickle des de VS Code. Suite completa al contenidor oficial: 115 proves aprovades amb `python -m pytest`.
-- [ ] **2.7** Resoldre una incidència de recollida amb substitució o cancel·lació motivada. `RF-15` · `GS-15`.
+- [x] **2.7** Resoldre una incidència de recollida amb substitució o cancel·lació motivada. `RF-15` · `GS-15`.
+  - Implementada amb OpenCode i Big Pickle des de VS Code. Suite completa al contenidor oficial: 130 proves aprovades amb `python -m pytest`.
   - Verificar a «Les meves reserves» el motiu desat en una cancel·lació real del personal. `RF-07` · `GS-07`.
 - [ ] **2.8** Validar el ZIP des d'una còpia neta amb l'URL de GitHub i les instruccions d'arrencada.
 

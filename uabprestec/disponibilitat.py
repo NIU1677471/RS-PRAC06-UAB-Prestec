@@ -148,6 +148,36 @@ def unitats_disponibles_model(
     ).fetchall()
 
 
+def unitat_disponible_model(
+    connexio: sqlite3.Connection,
+    unitat_id: int,
+    model_id: int,
+    inici: date,
+    fi: date,
+    avui: date,
+) -> bool:
+    consulta = f"""
+        SELECT 1
+        FROM unitat u
+        WHERE u.id = :unitat_id
+          AND u.model_id = :model_id
+          AND {_condicio_unitat_disponible()}
+    """
+    return (
+        connexio.execute(
+            consulta,
+            {
+                "unitat_id": unitat_id,
+                "model_id": model_id,
+                "inici": inici.isoformat(),
+                "fi": fi.isoformat(),
+                "avui": avui.isoformat(),
+            },
+        ).fetchone()
+        is not None
+    )
+
+
 def selecciona_unitat_disponible_model(
     connexio: sqlite3.Connection,
     model_id: int,

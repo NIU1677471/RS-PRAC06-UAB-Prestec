@@ -180,6 +180,7 @@
           <th>Inici</th>
           <th>Fi</th>
           <th>Motiu</th>
+          <th>Acció</th>
         </tr>
       </thead>
       <tbody>
@@ -193,6 +194,29 @@
           <td>{{ reserva["fi"] }}</td>
           <td>
             {% if reserva["en_reparacio"] %}Unitat en reparació{% else %}Unitat en préstec{% endif %}
+          </td>
+          <td>
+            {% for substitut in reserva["substituts"] %}
+            <form method="post" class="formulari-inline">
+              <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+              <input type="hidden" name="accio" value="reassignar">
+              <input type="hidden" name="reserva_id" value="{{ reserva['id'] }}">
+              <input type="hidden" name="unitat_id" value="{{ substitut['id'] }}">
+              <input type="hidden" name="vista" value="incidencies">
+              <button type="submit">Reassigna a {{ substitut["codi_inventari"] }}</button>
+            </form>
+            {% else %}
+            <p>Cap unitat equivalent disponible.</p>
+            <form method="post" class="formulari-inline">
+              <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+              <input type="hidden" name="accio" value="cancellar_incidencia">
+              <input type="hidden" name="reserva_id" value="{{ reserva['id'] }}">
+              <input type="hidden" name="vista" value="incidencies">
+              <label for="motiu-{{ reserva['id'] }}">Motiu de la cancel·lació</label>
+              <input id="motiu-{{ reserva['id'] }}" name="motiu" type="text" required>
+              <button type="submit">Cancel·la amb motiu</button>
+            </form>
+            {% endfor %}
           </td>
         </tr>
         {% endfor %}

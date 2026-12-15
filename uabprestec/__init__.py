@@ -20,6 +20,8 @@ from .disponibilitat import (
     llista_inventari,
     resum_disponibilitat_cataleg,
     selecciona_unitat_disponible_model,
+    unitat_disponible_model,
+    unitats_disponibles_model,
     valida_data_inventari,
     valida_interval_reserva,
 )
@@ -538,6 +540,7 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
                    c.correu AS correu_usuari,
                    m.nom AS nom_model, m.categoria,
                    u.codi_inventari,
+                   u.model_id,
                    CASE WHEN u.en_reparacio = 1 THEN 1 ELSE 0 END AS en_reparacio,
                    EXISTS (
                        SELECT 1
@@ -567,6 +570,125 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             """,
             {"avui": avui.isoformat()},
         ).fetchall()
+
+    def _incidencies_amb_substituts(
+        connexio: sqlite3.Connection, incidencies: list[sqlite3.Row], avui: date
+    ) -> list[dict]:
+        resultat = []
+        for fila in incidencies:
+            incidencia = dict(fila)
+            inici = date.fromisoformat(incidencia["inici"])
+            fi = date.fromisoformat(incidencia["fi"])
+            substituts = unitats_disponibles_model(
+                connexio, incidencia["model_id"], inici, fi, avui
+            )
+            incidencia["substituts"] = [
+                {"id": unitat["id"], "codi_inventari": unitat["codi_inventari"]}
+                for unitat in substituts
+            ]
+            resultat.append(incidencia)
+        return resultat
+
+    def _incidencia_reserva(connexio: sqlite3.Connection, reserva_id: int) -> sqlite3.Row | None:
+        return connexio.execute(
+            """
+            SELECT r.id, r.compte_id, r.unitat_id, r.inici, r.fi, r.estat,
+                   u.model_id, u.en_reparacio,
+                   EXISTS (
+                       SELECT 1
+                       FROM prestec p
+                       JOIN reserva rp ON rp.id = p.reserva_id
+                       WHERE rp.unitat_id = u.id
+                         AND p.devolucio IS NULL
+                   ) AS te_prestec_obert
+            FROM reserva r
+            JOIN unitat u ON u.id = r.unitat_id
+            WHERE r.id = ?
+            """,
+            (reserva_id,),
+        ).fetchone()
+
+    def _error_incidencia(reserva: sqlite3.Row | None, avui: date) -> str | None:
+        if reserva is None:
+            return "No s'ha trobat la incidència."
+        if reserva["estat"] != "pendent":
+            return "La reserva ja no està pendent."
+        avui_iso = avui.isoformat()
+        if avui_iso < reserva["inici"] or avui_iso > reserva["fi"]:
+            return "La incidència només es pot resoldre dins de l'interval de la reserva."
+        if not reserva["en_reparacio"] and not reserva["te_prestec_obert"]:
+            return "La unitat original ja no té cap incidència."
+        return None
+
+    def _reassigna_incidencia(
+        connexio: sqlite3.Connection, reserva_id: int, unitat_id: int, avui: date
+    ) -> tuple[bool, str]:
+        connexio.execute("BEGIN IMMEDIATE")
+        try:
+            reserva = _incidencia_reserva(connexio, reserva_id)
+            error = _error_incidencia(reserva, avui)
+            if error is not None:
+                connexio.rollback()
+                return False, error
+            if unitat_id == reserva["unitat_id"]:
+                connexio.rollback()
+                return False, "La unitat substituta ha de ser diferent de l'original."
+            inici = date.fromisoformat(reserva["inici"])
+            fi = date.fromisoformat(reserva["fi"])
+            if not unitat_disponible_model(
+                connexio, unitat_id, reserva["model_id"], inici, fi, avui
+            ):
+                connexio.rollback()
+                return False, "La unitat substituta no està disponible per a tot l'interval."
+            resultat = connexio.execute(
+                """UPDATE reserva
+                   SET unitat_id = ?
+                   WHERE id = ? AND estat = 'pendent'""",
+                (unitat_id, reserva_id),
+            )
+            if resultat.rowcount != 1:
+                connexio.rollback()
+                return False, "La reserva ja no està pendent."
+            connexio.commit()
+            return True, "Reserva reassignada correctament."
+        except Exception:
+            connexio.rollback()
+            raise
+
+    def _cancella_incidencia(
+        connexio: sqlite3.Connection, reserva_id: int, motiu: str, avui: date
+    ) -> tuple[bool, str]:
+        motiu = motiu.strip()
+        if not motiu:
+            return False, "Cal indicar el motiu de la cancel·lació."
+        connexio.execute("BEGIN IMMEDIATE")
+        try:
+            reserva = _incidencia_reserva(connexio, reserva_id)
+            error = _error_incidencia(reserva, avui)
+            if error is not None:
+                connexio.rollback()
+                return False, error
+            inici = date.fromisoformat(reserva["inici"])
+            fi = date.fromisoformat(reserva["fi"])
+            if unitats_disponibles_model(
+                connexio, reserva["model_id"], inici, fi, avui
+            ):
+                connexio.rollback()
+                return False, "No es pot cancel·lar la reserva perquè hi ha una unitat equivalent disponible."
+            resultat = connexio.execute(
+                """UPDATE reserva
+                   SET estat = 'cancellada', motiu_cancel_lacio = ?
+                   WHERE id = ? AND estat = 'pendent'""",
+                (motiu, reserva_id),
+            )
+            if resultat.rowcount != 1:
+                connexio.rollback()
+                return False, "La reserva ja no està pendent."
+            connexio.commit()
+            return True, "Reserva cancel·lada correctament."
+        except Exception:
+            connexio.rollback()
+            raise
 
     def _registra_recollida(connexio: sqlite3.Connection, reserva_id: int, avui: date) -> tuple[bool, str]:
         connexio.execute("BEGIN IMMEDIATE")
@@ -745,10 +867,49 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             try:
                 reserva_id = int(reserva_id_raw)
             except (TypeError, ValueError):
-                session["error_reserves_prestecs"] = "La sol·licitud de recollida no és vàlida."
+                reserva_id = 0
+            if reserva_id < 1 or reserva_id > 2**63 - 1:
+                if accio in ("reassignar", "cancellar_incidencia"):
+                    session["error_reserves_prestecs"] = "La sol·licitud no és vàlida."
+                else:
+                    session["error_reserves_prestecs"] = "La sol·licitud de recollida no és vàlida."
                 return redirect(url_for("reserves_i_prestecs", vista=vista))
-            if reserva_id < 1:
-                session["error_reserves_prestecs"] = "La sol·licitud de recollida no és vàlida."
+
+            if accio == "reassignar":
+                unitat_id_raw = request.form.get("unitat_id", "").strip()
+                try:
+                    unitat_id = int(unitat_id_raw)
+                except (TypeError, ValueError):
+                    unitat_id = 0
+                if unitat_id < 1 or unitat_id > 2**63 - 1:
+                    session["error_reserves_prestecs"] = "La sol·licitud de reassignació no és vàlida."
+                    return redirect(url_for("reserves_i_prestecs", vista=vista))
+                try:
+                    ok, missatge_op = _reassigna_incidencia(
+                        connexio, reserva_id, unitat_id, avui
+                    )
+                except sqlite3.Error:
+                    session["error_reserves_prestecs"] = "No s'ha pogut reassignar la reserva."
+                else:
+                    if ok:
+                        session["missatge_reserves_prestecs"] = missatge_op
+                    else:
+                        session["error_reserves_prestecs"] = missatge_op
+                return redirect(url_for("reserves_i_prestecs", vista=vista))
+
+            if accio == "cancellar_incidencia":
+                motiu = request.form.get("motiu", "").strip()
+                try:
+                    ok, missatge_op = _cancella_incidencia(
+                        connexio, reserva_id, motiu, avui
+                    )
+                except sqlite3.Error:
+                    session["error_reserves_prestecs"] = "No s'ha pogut cancel·lar la reserva."
+                else:
+                    if ok:
+                        session["missatge_reserves_prestecs"] = missatge_op
+                    else:
+                        session["error_reserves_prestecs"] = missatge_op
                 return redirect(url_for("reserves_i_prestecs", vista=vista))
 
             try:
@@ -769,7 +930,9 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
         reserves_pendents = _llista_reserves_pendents(connexio)
         prestecs_en_curs = _llista_prestecs_en_curs(connexio)
         endarreriments = _llista_endarreriments(connexio, avui)
-        incidencies = _llista_incidencies_recollida(connexio, avui)
+        incidencies = _incidencies_amb_substituts(
+            connexio, _llista_incidencies_recollida(connexio, avui), avui
+        )
 
         obte_o_crea_token_csrf()
         return render_template(
