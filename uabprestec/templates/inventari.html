@@ -77,13 +77,20 @@
         </tr>
       </thead>
       <tbody>
+        {% set classes_estat = {
+          "Publicada i disponible": "disponible",
+          "Reservada": "reservada",
+          "En préstec": "prestec",
+          "En reparació": "reparacio",
+          "Sense publicar": "sense-publicar"
+        } %}
         {% for unitat in unitats %}
         <tr>
           <td>{{ unitat["codi_inventari"] }}</td>
           <td>{{ unitat["nom_model"] }}</td>
           <td>{{ unitat["categoria"] }}</td>
           <td>
-            {{ unitat["estat"] }}{% if not unitat["publicada"] %} (unitat sense publicar){% endif %}
+            <span class="etiqueta-estat etiqueta-{{ classes_estat.get(unitat['estat'], 'sense-publicar') }}">{{ unitat["estat"] }}</span>{% if not unitat["publicada"] and unitat["estat"] != "Sense publicar" %} <span class="nota-sense-publicar">(unitat sense publicar)</span>{% endif %}
           </td>
           <td>
             <form method="post" class="formulari-inline">

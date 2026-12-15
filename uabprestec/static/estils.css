@@ -254,3 +254,49 @@ td {
   text-align: left;
   vertical-align: top;
 }
+
+.etiqueta-estat {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.etiqueta-disponible {
+  background: #e2f2e8;
+  color: #1f5f3a;
+  border-color: #9dc7ae;
+}
+
+.etiqueta-reservada {
+  background: #fff4d6;
+  color: #7a5600;
+  border-color: #e3c878;
+}
+
+.etiqueta-prestec {
+  background: #e3eefc;
+  color: #1f4b82;
+  border-color: #9fbde8;
+}
+
+.etiqueta-reparacio {
+  background: #f9e3e3;
+  color: #8a1f1f;
+  border-color: #e2aaaa;
+}
+
+.etiqueta-sense-publicar {
+  background: #f2f2f2;
+  color: #4a4a4a;
+  border-color: #cfcfcf;
+}
+
+.nota-sense-publicar {
+  color: #5a5a5a;
+  font-size: 0.9rem;
+}

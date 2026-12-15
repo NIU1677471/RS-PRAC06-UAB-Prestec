@@ -52,4 +52,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
   - Implementada amb OpenCode i Big Pickle des de VS Code. «Consulta l'inventari» és la vista per defecte amb filtres, llistat i accions de reparació; «Publica una unitat» obre el formulari i conserva dades i filtres si hi ha errors.
   - Comprovades les dues vistes amb el compte de personal i el menú superior alineat amb `aria-current` a la secció activa. Suite completa al contenidor oficial: 136 proves aprovades amb `python -m pytest`.
 
+- [x] **2.10** Mostrar els estats de l'inventari amb etiquetes de text i color. `RF-10` · `GS-10`.
+  - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Al contenidor oficial, 32 proves d'inventari i reparació aprovades i 137 a la suite completa amb `python -m pytest`.
+  - Comprovats a Chrome d'escriptori els cinc estats, el filtre de reserves i un contrast mínim de 6,07:1 entre el text i el fons de les etiquetes.
+
 Les comprovacions de permisos de `GS-04` amb vistes i operacions del personal es fan a mesura que s'incorporen a l'increment 2, incloses les peticions directes a la devolució de la tasca 2.5.

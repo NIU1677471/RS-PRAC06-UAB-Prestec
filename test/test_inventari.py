@@ -130,6 +130,34 @@ def test_gs10_filtre_totes_dia_20_mostra_totes_i_u5_sense_publicar(client):
     assert "unitat sense publicar" in cos.lower() or "Sense publicar" in cos
 
 
+def test_2_10_etiquetes_estat_inventari_amb_text_i_classe(aplicacio, client):
+    _inicia_sessio(client, "personal@example.test")
+    with aplicacio.app_context():
+        c = obte_connexio()
+        c.execute(
+            """INSERT INTO unitat (id, model_id, codi_inventari, publicada, en_reparacio)
+               VALUES (6, 1, 'U6', 0, 1)"""
+        )
+        c.commit()
+
+    cos = client.get("/inventari?data=2026-12-20&estat=Totes").get_data(as_text=True)
+
+    def _fila(codi):
+        return cos.split(f"<td>{codi}</td>", 1)[1].split("</tr>", 1)[0]
+
+    assert 'class="etiqueta-estat etiqueta-disponible">Publicada i disponible</span>' in _fila("U1")
+    assert 'class="etiqueta-estat etiqueta-reservada">Reservada</span>' in _fila("U2")
+    assert 'class="etiqueta-estat etiqueta-prestec">En préstec</span>' in _fila("U3")
+    assert 'class="etiqueta-estat etiqueta-reparacio">En reparació</span>' in _fila("U4")
+    fila_u5 = _fila("U5")
+    assert 'class="etiqueta-estat etiqueta-sense-publicar">Sense publicar</span>' in fila_u5
+    assert "(unitat sense publicar)" not in fila_u5
+    fila_u6 = _fila("U6")
+    assert 'class="etiqueta-estat etiqueta-reparacio">En reparació</span>' in fila_u6
+    assert "(unitat sense publicar)" in fila_u6
+    assert "Torna a activar" in fila_u6
+
+
 def test_gs10_filtre_publicada_i_disponible_dia_20_nomes_u1(client):
     _inicia_sessio(client, "personal@example.test")
     resposta = client.get("/inventari?data=2026-12-20&estat=Publicada+i+disponible")
