@@ -84,6 +84,7 @@
           <th>Unitat</th>
           <th>Recollida</th>
           <th>Termini</th>
+          <th>Acció</th>
         </tr>
       </thead>
       <tbody>
@@ -96,6 +97,15 @@
           <td>{{ p["codi_inventari"] }}</td>
           <td>{{ p["recollida"] }}</td>
           <td>{{ p["termini"] }}</td>
+          <td>
+            <form method="post" class="formulari-inline">
+              <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+              <input type="hidden" name="prestec_id" value="{{ p['prestec_id'] }}">
+              <input type="hidden" name="accio" value="devolucio">
+              <input type="hidden" name="vista" value="{{ vista }}">
+              <button type="submit">Registra la devolució</button>
+            </form>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -122,6 +132,7 @@
           <th>Unitat</th>
           <th>Recollida</th>
           <th>Termini</th>
+          <th>Acció</th>
         </tr>
       </thead>
       <tbody>
@@ -134,6 +145,15 @@
           <td>{{ p["codi_inventari"] }}</td>
           <td>{{ p["recollida"] }}</td>
           <td>{{ p["termini"] }}</td>
+          <td>
+            <form method="post" class="formulari-inline">
+              <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+              <input type="hidden" name="prestec_id" value="{{ p['prestec_id'] }}">
+              <input type="hidden" name="accio" value="devolucio">
+              <input type="hidden" name="vista" value="{{ vista }}">
+              <button type="submit">Registra la devolució</button>
+            </form>
+          </td>
         </tr>
         {% endfor %}
       </tbody>

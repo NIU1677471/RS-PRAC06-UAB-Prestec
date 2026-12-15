@@ -35,7 +35,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
   - Implementada amb OpenCode 2.5.1 i Big Pickle des de VS Code. Suite completa al contenidor oficial: 92 proves aprovades amb `python -m pytest`.
 - [x] **2.4** Consultar «Reserves i préstecs» amb els filtres d'operacions, inclosos els endarreriments. `RF-04`, `RF-12` · `GS-04`, `GS-12`.
   - Implementada amb OpenCode 2.5.1 i Big Pickle des de VS Code. Suite completa al contenidor oficial: 100 proves aprovades amb `python -m pytest`.
-- [ ] **2.5** Registrar una devolució i aplicar el bloqueig si hi ha retard. `RF-04`, `RF-13` · `GS-04`, `GS-13`.
+- [x] **2.5** Registrar una devolució i aplicar el bloqueig si hi ha retard. `RF-04`, `RF-13` · `GS-04`, `GS-13`.
+  - Implementada amb OpenCode 2.5.1 i Big Pickle des de VS Code. Suite completa al contenidor oficial: 111 proves aprovades amb `python -m pytest`.
 - [ ] **2.6** Marcar una unitat en reparació i tornar-la a activar. `RF-14` · `GS-14`.
 - [ ] **2.7** Resoldre una incidència de recollida amb substitució o cancel·lació motivada. `RF-15` · `GS-15`.
   - Verificar a «Les meves reserves» el motiu desat en una cancel·lació real del personal. `RF-07` · `GS-07`.

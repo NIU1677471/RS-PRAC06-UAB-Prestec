@@ -1,6 +1,6 @@
 import os
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 from functools import wraps
 from pathlib import Path
 
@@ -600,6 +600,70 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             connexio.rollback()
             raise
 
+    def _registra_devolucio(connexio: sqlite3.Connection, prestec_id: int, avui: date) -> tuple[bool, str]:
+        connexio.execute("BEGIN IMMEDIATE")
+        try:
+            prestec = connexio.execute(
+                """
+                SELECT p.id, p.reserva_id, p.termini, p.devolucio,
+                       r.compte_id, r.estat
+                FROM prestec p
+                JOIN reserva r ON r.id = p.reserva_id
+                WHERE p.id = ?
+                """,
+                (prestec_id,),
+            ).fetchone()
+            if prestec is None:
+                connexio.rollback()
+                return False, "No s'ha trobat el préstec."
+            if prestec["devolucio"] is not None:
+                connexio.rollback()
+                return False, "Aquest préstec ja s'ha retornat."
+
+            avui_iso = avui.isoformat()
+            resultat_prestec = connexio.execute(
+                """
+                UPDATE prestec
+                SET devolucio = ?
+                WHERE id = ? AND devolucio IS NULL
+                """,
+                (avui_iso, prestec_id),
+            )
+            if resultat_prestec.rowcount != 1:
+                connexio.rollback()
+                return False, "Aquest préstec ja s'ha retornat."
+
+            resultat_reserva = connexio.execute(
+                """
+                UPDATE reserva
+                SET estat = 'retornada'
+                WHERE id = ? AND estat = 'recollida'
+                """,
+                (prestec["reserva_id"],),
+            )
+            if resultat_reserva.rowcount != 1:
+                connexio.rollback()
+                return False, "No s'ha pogut registrar la devolució."
+
+            if avui_iso > prestec["termini"]:
+                nou_bloqueig = (avui + timedelta(days=7)).isoformat()
+                compte = connexio.execute(
+                    "SELECT bloqueig_fins FROM compte WHERE id = ?",
+                    (prestec["compte_id"],),
+                ).fetchone()
+                bloqueig_actual = compte["bloqueig_fins"] if compte is not None else None
+                if bloqueig_actual is None or bloqueig_actual < nou_bloqueig:
+                    connexio.execute(
+                        "UPDATE compte SET bloqueig_fins = ? WHERE id = ?",
+                        (nou_bloqueig, prestec["compte_id"]),
+                    )
+
+            connexio.commit()
+            return True, "Devolució registrada correctament."
+        except Exception:
+            connexio.rollback()
+            raise
+
     @aplicacio.route("/reserves-i-prestecs", methods=["GET", "POST"])
     @requereix_rol("personal")
     def reserves_i_prestecs() -> str:
@@ -618,8 +682,30 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
             vista = request.form.get("vista", "pendents").strip() or "pendents"
             if vista not in filtres:
                 vista = "pendents"
+            accio = request.form.get("accio", "recollida").strip() or "recollida"
             if not valida_token_csrf():
                 session["error_reserves_prestecs"] = "La petició no és vàlida."
+                return redirect(url_for("reserves_i_prestecs", vista=vista))
+
+            if accio == "devolucio":
+                prestec_id_raw = request.form.get("prestec_id", "").strip()
+                try:
+                    prestec_id = int(prestec_id_raw)
+                except (TypeError, ValueError):
+                    session["error_reserves_prestecs"] = "La sol·licitud de devolució no és vàlida."
+                    return redirect(url_for("reserves_i_prestecs", vista=vista))
+                if prestec_id < 1:
+                    session["error_reserves_prestecs"] = "La sol·licitud de devolució no és vàlida."
+                    return redirect(url_for("reserves_i_prestecs", vista=vista))
+                try:
+                    ok, missatge_op = _registra_devolucio(connexio, prestec_id, avui)
+                except sqlite3.Error:
+                    session["error_reserves_prestecs"] = "No s'ha pogut registrar la devolució."
+                else:
+                    if ok:
+                        session["missatge_reserves_prestecs"] = missatge_op
+                    else:
+                        session["error_reserves_prestecs"] = missatge_op
                 return redirect(url_for("reserves_i_prestecs", vista=vista))
 
             reserva_id_raw = request.form.get("reserva_id", "").strip()
