@@ -42,6 +42,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
 - [x] **2.7** Resoldre una incidència de recollida amb substitució o cancel·lació motivada. `RF-15` · `GS-15`.
   - Implementada amb OpenCode i Big Pickle des de VS Code. Suite completa al contenidor oficial: 130 proves aprovades amb `python -m pytest`.
   - Verificar a «Les meves reserves» el motiu desat en una cancel·lació real del personal. `RF-07` · `GS-07`.
-- [ ] **2.8** Validar el ZIP des d'una còpia neta amb l'URL de GitHub i les instruccions d'arrencada.
+- [x] **2.8** Validar el ZIP des d'una còpia neta amb l'URL de GitHub i les instruccions d'arrencada.
+  - Verificada amb OpenCode i Big Pickle des de VS Code. ZIP de 38 fitxers versionats extret en una carpeta temporal buida; 130 proves aprovades amb `python -m pytest` i Python 3.11 al contenidor oficial.
+  - Segons `instruccions.txt`, la base s'ha inicialitzat i Flask ha respost HTTP 200 a http://127.0.0.1:5050/; `repositori.txt` coincideix amb l'origen de GitHub. ZIP final regenerat amb aquest `TASKS.md`.
 
 Les comprovacions de permisos de `GS-04` amb vistes i operacions del personal es fan a mesura que s'incorporen a l'increment 2, incloses les peticions directes a la devolució de la tasca 2.5.
