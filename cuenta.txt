@@ -1,0 +1,21 @@
+UABPréstec — Comptes ficticis de demostració
+
+Adreça local: http://127.0.0.1:5050/
+
+Estudiant — Catàleg i Les meves reserves
+Correu: estudiant@example.test
+Contrasenya: prestec-demo
+
+Docent — Catàleg i Les meves reserves
+Correu: docent@example.test
+Contrasenya: prestec-demo
+
+Personal — Inventari i Reserves i préstecs
+Correu: personal@example.test
+Contrasenya: prestec-demo
+
+Si els comptes encara no estan carregats, activa l’entorn de Python,
+situa’t a l’arrel del projecte i executa:
+  python -m flask --app uabprestec:crea_app inicialitza-bd --demo
+
+Per canviar de rol, tanca la sessió i entra amb l’altre compte.
