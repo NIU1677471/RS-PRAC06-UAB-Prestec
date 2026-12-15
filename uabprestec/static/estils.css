@@ -300,3 +300,141 @@ td {
   color: #5a5a5a;
   font-size: 0.9rem;
 }
+
+main:has(.panell-general) {
+  max-width: 84rem;
+}
+
+.panell-general {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 72rem) {
+  .panell-general {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.bloc-operacions h2 {
+  margin-top: 0.5rem;
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.bloc-operacions {
+  min-width: 0;
+}
+
+.taula-operacions {
+  font-size: 0.96rem;
+}
+
+.taula-operacions th,
+.taula-operacions td {
+  padding: 0.5rem 0.45rem;
+  overflow-wrap: break-word;
+}
+
+.taula-operacions th {
+  white-space: nowrap;
+}
+
+.taula-operacions .formulari-inline {
+  margin: 0;
+}
+
+.taula-operacions button {
+  margin-top: 0;
+  padding: 0.45rem 0.7rem;
+  white-space: normal;
+}
+
+.taula-compacta th,
+.taula-compacta td {
+  padding: 0.45rem 0.35rem;
+  font-size: 0.92rem;
+}
+
+.taula-compacta .cel-usuari {
+  overflow-wrap: anywhere;
+}
+
+.estat-buit {
+  max-width: none;
+  color: #355747;
+}
+
+.bloc-operacions .formulari-inline {
+  display: inline-block;
+}
+
+.formulari-incidencia {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  max-width: 100%;
+}
+
+.formulari-incidencia label {
+  margin-top: 0;
+  font-size: 0.9rem;
+}
+
+.formulari-incidencia input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nota-inline {
+  margin: 0 0 0.25rem;
+  max-width: none;
+  font-size: 0.95rem;
+  color: #5a5a5a;
+}
+
+.cel-codi,
+.data-iso {
+  white-space: nowrap;
+}
+
+.cel-data {
+  white-space: nowrap;
+}
+
+.cel-interval {
+  white-space: normal;
+}
+
+.separador-interval {
+  display: inline-block;
+  padding: 0 0.2rem;
+}
+
+.material-codi {
+  display: block;
+  color: #355747;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.material-nom {
+  display: block;
+}
+
+.cel-accio {
+  min-width: 7.5rem;
+}
+
+.cel-accio-incidencia {
+  min-width: 9.5rem;
+}
+
+@media (min-width: 72rem) {
+  .panell-general .cel-accio-incidencia {
+    min-width: 8.5rem;
+  }
+}

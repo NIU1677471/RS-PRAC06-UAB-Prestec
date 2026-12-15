@@ -56,4 +56,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
   - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Al contenidor oficial, 32 proves d'inventari i reparació aprovades i 137 a la suite completa amb `python -m pytest`.
   - Comprovats a Chrome d'escriptori els cinc estats, el filtre de reserves i un contrast mínim de 6,07:1 entre el text i el fons de les etiquetes.
 
+- [x] **2.11** Afegir la visió general de reserves i préstecs amb accions i retorn a la mateixa vista. `RF-04`, `RF-11`, `RF-12`, `RF-13`, `RF-15` · `GS-04`, `GS-11`, `GS-12`, `GS-13`, `GS-15`.
+  - Implementada amb OpenCode 1.19.6, agent `build` i model `opencode/big-pickle`. Al contenidor oficial, 17 proves de reserves i préstecs aprovades i 146 a la suite completa amb `python -m pytest`.
+  - Comprovats a Chrome els quatre blocs en dues columnes a 1440 px, els estats buits, la consulta individual i el retorn després d'una recollida. A 390 px, els blocs s'apilen.
+
 Les comprovacions de permisos de `GS-04` amb vistes i operacions del personal es fan a mesura que s'incorporen a l'increment 2, incloses les peticions directes a la devolució de la tasca 2.5.

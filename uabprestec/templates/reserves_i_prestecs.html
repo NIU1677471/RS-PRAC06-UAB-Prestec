@@ -24,33 +24,47 @@
   </form>
 </section>
 
-{% if vista == 'pendents' %}
-<section aria-labelledby="reserves-pendents">
+{% if vista == 'general' %}
+<div class="panell-general">
+{% endif %}
+
+{% if vista == 'general' or vista == 'pendents' %}
+<section aria-labelledby="reserves-pendents" class="bloc-operacions">
   <h2 id="reserves-pendents">Reserves pendents de recollida</h2>
   {% if reserves_pendents %}
   <div class="taula-responsive">
-    <table>
+    <table class="taula-operacions{% if vista == 'general' %} taula-compacta{% endif %}">
       <thead>
         <tr>
-          <th>Reserva</th>
+          {% if vista != 'general' %}<th>Reserva</th>{% endif %}
           <th>Usuari</th>
+          {% if vista == 'general' %}
+          <th>Material / unitat</th>
+          <th>Interval</th>
+          {% else %}
           <th>Material</th>
           <th>Unitat</th>
           <th>Inici</th>
           <th>Fi</th>
+          {% endif %}
           <th>Acció</th>
         </tr>
       </thead>
       <tbody>
         {% for reserva in reserves_pendents %}
         <tr>
-          <td>{{ reserva["id"] }}</td>
-          <td>{{ reserva["correu_usuari"] }}</td>
+          {% if vista != 'general' %}<td>{{ reserva["id"] }}</td>{% endif %}
+          <td class="cel-usuari">{{ reserva["correu_usuari"] }}</td>
+          {% if vista == 'general' %}
+          <td><span class="material-nom">{{ reserva["nom_model"] }} ({{ reserva["categoria"] }})</span><span class="material-codi">{{ reserva["codi_inventari"] }}</span></td>
+          <td class="cel-interval"><span class="data-iso">{{ reserva["inici"] }}</span><span class="separador-interval">→</span><span class="data-iso">{{ reserva["fi"] }}</span></td>
+          {% else %}
           <td>{{ reserva["nom_model"] }} ({{ reserva["categoria"] }})</td>
-          <td>{{ reserva["codi_inventari"] }}</td>
-          <td>{{ reserva["inici"] }}</td>
-          <td>{{ reserva["fi"] }}</td>
-          <td>
+          <td class="cel-codi">{{ reserva["codi_inventari"] }}</td>
+          <td class="cel-data">{{ reserva["inici"] }}</td>
+          <td class="cel-data">{{ reserva["fi"] }}</td>
+          {% endif %}
+          <td class="cel-accio">
             <form method="post" class="formulari-inline">
               <input type="hidden" name="_csrf" value="{{ token_csrf }}">
               <input type="hidden" name="reserva_id" value="{{ reserva['id'] }}">
@@ -64,40 +78,48 @@
     </table>
   </div>
   {% else %}
-  <p>No hi ha reserves pendents de recollida.</p>
+  <p class="estat-buit">No hi ha reserves pendents de recollida.</p>
   {% endif %}
 </section>
 {% endif %}
 
-{% if vista == 'en_curs' %}
-<section aria-labelledby="prestecs-en-curs">
+{% if vista == 'general' or vista == 'en_curs' %}
+<section aria-labelledby="prestecs-en-curs" class="bloc-operacions">
   <h2 id="prestecs-en-curs">Préstecs en curs</h2>
   {% if prestecs_en_curs %}
   <div class="taula-responsive">
-    <table>
+    <table class="taula-operacions{% if vista == 'general' %} taula-compacta{% endif %}">
       <thead>
         <tr>
-          <th>Préstec</th>
-          <th>Reserva</th>
+          {% if vista != 'general' %}<th>Préstec</th><th>Reserva</th>{% endif %}
           <th>Usuari</th>
+          {% if vista == 'general' %}
+          <th>Material / unitat</th>
+          <th>Termini</th>
+          {% else %}
           <th>Material</th>
           <th>Unitat</th>
           <th>Recollida</th>
           <th>Termini</th>
+          {% endif %}
           <th>Acció</th>
         </tr>
       </thead>
       <tbody>
         {% for p in prestecs_en_curs %}
         <tr>
-          <td>{{ p["prestec_id"] }}</td>
-          <td>{{ p["reserva_id"] }}</td>
-          <td>{{ p["correu_usuari"] }}</td>
+          {% if vista != 'general' %}<td>{{ p["prestec_id"] }}</td><td>{{ p["reserva_id"] }}</td>{% endif %}
+          <td class="cel-usuari">{{ p["correu_usuari"] }}</td>
+          {% if vista == 'general' %}
+          <td><span class="material-nom">{{ p["nom_model"] }} ({{ p["categoria"] }})</span><span class="material-codi">{{ p["codi_inventari"] }}</span></td>
+          <td class="cel-data">{{ p["termini"] }}</td>
+          {% else %}
           <td>{{ p["nom_model"] }} ({{ p["categoria"] }})</td>
-          <td>{{ p["codi_inventari"] }}</td>
-          <td>{{ p["recollida"] }}</td>
-          <td>{{ p["termini"] }}</td>
-          <td>
+          <td class="cel-codi">{{ p["codi_inventari"] }}</td>
+          <td class="cel-data">{{ p["recollida"] }}</td>
+          <td class="cel-data">{{ p["termini"] }}</td>
+          {% endif %}
+          <td class="cel-accio">
             <form method="post" class="formulari-inline">
               <input type="hidden" name="_csrf" value="{{ token_csrf }}">
               <input type="hidden" name="prestec_id" value="{{ p['prestec_id'] }}">
@@ -112,40 +134,48 @@
     </table>
   </div>
   {% else %}
-  <p>No hi ha préstecs en curs.</p>
+  <p class="estat-buit">No hi ha préstecs en curs.</p>
   {% endif %}
 </section>
 {% endif %}
 
-{% if vista == 'endarreriments' %}
-<section aria-labelledby="endarreriments">
+{% if vista == 'general' or vista == 'endarreriments' %}
+<section aria-labelledby="endarreriments" class="bloc-operacions">
   <h2 id="endarreriments">Endarreriments</h2>
   {% if endarreriments %}
   <div class="taula-responsive">
-    <table>
+    <table class="taula-operacions{% if vista == 'general' %} taula-compacta{% endif %}">
       <thead>
         <tr>
-          <th>Préstec</th>
-          <th>Reserva</th>
+          {% if vista != 'general' %}<th>Préstec</th><th>Reserva</th>{% endif %}
           <th>Usuari</th>
+          {% if vista == 'general' %}
+          <th>Material / unitat</th>
+          <th>Termini</th>
+          {% else %}
           <th>Material</th>
           <th>Unitat</th>
           <th>Recollida</th>
           <th>Termini</th>
+          {% endif %}
           <th>Acció</th>
         </tr>
       </thead>
       <tbody>
         {% for p in endarreriments %}
         <tr>
-          <td>{{ p["prestec_id"] }}</td>
-          <td>{{ p["reserva_id"] }}</td>
-          <td>{{ p["correu_usuari"] }}</td>
+          {% if vista != 'general' %}<td>{{ p["prestec_id"] }}</td><td>{{ p["reserva_id"] }}</td>{% endif %}
+          <td class="cel-usuari">{{ p["correu_usuari"] }}</td>
+          {% if vista == 'general' %}
+          <td><span class="material-nom">{{ p["nom_model"] }} ({{ p["categoria"] }})</span><span class="material-codi">{{ p["codi_inventari"] }}</span></td>
+          <td class="cel-data">{{ p["termini"] }}</td>
+          {% else %}
           <td>{{ p["nom_model"] }} ({{ p["categoria"] }})</td>
-          <td>{{ p["codi_inventari"] }}</td>
-          <td>{{ p["recollida"] }}</td>
-          <td>{{ p["termini"] }}</td>
-          <td>
+          <td class="cel-codi">{{ p["codi_inventari"] }}</td>
+          <td class="cel-data">{{ p["recollida"] }}</td>
+          <td class="cel-data">{{ p["termini"] }}</td>
+          {% endif %}
+          <td class="cel-accio">
             <form method="post" class="formulari-inline">
               <input type="hidden" name="_csrf" value="{{ token_csrf }}">
               <input type="hidden" name="prestec_id" value="{{ p['prestec_id'] }}">
@@ -160,25 +190,30 @@
     </table>
   </div>
   {% else %}
-  <p>No hi ha préstecs endarrerits.</p>
+  <p class="estat-buit">No hi ha préstecs endarrerits.</p>
   {% endif %}
 </section>
 {% endif %}
 
-{% if vista == 'incidencies' %}
-<section aria-labelledby="incidencies-recollida">
+{% if vista == 'general' or vista == 'incidencies' %}
+<section aria-labelledby="incidencies-recollida" class="bloc-operacions">
   <h2 id="incidencies-recollida">Incidències de recollida</h2>
   {% if incidencies %}
   <div class="taula-responsive">
-    <table>
+    <table class="taula-operacions{% if vista == 'general' %} taula-compacta{% endif %}">
       <thead>
         <tr>
-          <th>Reserva</th>
+          {% if vista != 'general' %}<th>Reserva</th>{% endif %}
           <th>Usuari</th>
+          {% if vista == 'general' %}
+          <th>Material / unitat</th>
+          <th>Interval</th>
+          {% else %}
           <th>Material</th>
           <th>Unitat</th>
           <th>Inici</th>
           <th>Fi</th>
+          {% endif %}
           <th>Motiu</th>
           <th>Acció</th>
         </tr>
@@ -186,34 +221,37 @@
       <tbody>
         {% for reserva in incidencies %}
         <tr>
-          <td>{{ reserva["id"] }}</td>
-          <td>{{ reserva["correu_usuari"] }}</td>
+          {% if vista != 'general' %}<td>{{ reserva["id"] }}</td>{% endif %}
+          <td class="cel-usuari">{{ reserva["correu_usuari"] }}</td>
+          {% if vista == 'general' %}
+          <td><span class="material-nom">{{ reserva["nom_model"] }} ({{ reserva["categoria"] }})</span><span class="material-codi">{{ reserva["codi_inventari"] }}</span></td>
+          <td class="cel-interval"><span class="data-iso">{{ reserva["inici"] }}</span><span class="separador-interval">→</span><span class="data-iso">{{ reserva["fi"] }}</span></td>
+          {% else %}
           <td>{{ reserva["nom_model"] }} ({{ reserva["categoria"] }})</td>
-          <td>{{ reserva["codi_inventari"] }}</td>
-          <td>{{ reserva["inici"] }}</td>
-          <td>{{ reserva["fi"] }}</td>
-          <td>
-            {% if reserva["en_reparacio"] %}Unitat en reparació{% else %}Unitat en préstec{% endif %}
-          </td>
-          <td>
+          <td class="cel-codi">{{ reserva["codi_inventari"] }}</td>
+          <td class="cel-data">{{ reserva["inici"] }}</td>
+          <td class="cel-data">{{ reserva["fi"] }}</td>
+          {% endif %}
+          <td class="cel-motiu">{% if reserva["en_reparacio"] %}Unitat en reparació{% else %}Unitat en préstec{% endif %}</td>
+          <td class="cel-accio cel-accio-incidencia">
             {% for substitut in reserva["substituts"] %}
             <form method="post" class="formulari-inline">
               <input type="hidden" name="_csrf" value="{{ token_csrf }}">
               <input type="hidden" name="accio" value="reassignar">
               <input type="hidden" name="reserva_id" value="{{ reserva['id'] }}">
               <input type="hidden" name="unitat_id" value="{{ substitut['id'] }}">
-              <input type="hidden" name="vista" value="incidencies">
+              <input type="hidden" name="vista" value="{{ vista }}">
               <button type="submit">Reassigna a {{ substitut["codi_inventari"] }}</button>
             </form>
             {% else %}
-            <p>Cap unitat equivalent disponible.</p>
-            <form method="post" class="formulari-inline">
+            <p class="nota-inline">Cap unitat equivalent disponible.</p>
+            <form method="post" class="formulari-inline formulari-incidencia">
               <input type="hidden" name="_csrf" value="{{ token_csrf }}">
               <input type="hidden" name="accio" value="cancellar_incidencia">
               <input type="hidden" name="reserva_id" value="{{ reserva['id'] }}">
-              <input type="hidden" name="vista" value="incidencies">
-              <label for="motiu-{{ reserva['id'] }}">Motiu de la cancel·lació</label>
-              <input id="motiu-{{ reserva['id'] }}" name="motiu" type="text" required>
+              <input type="hidden" name="vista" value="{{ vista }}">
+              <label for="motiu-{{ vista }}-{{ reserva['id'] }}">Motiu</label>
+              <input id="motiu-{{ vista }}-{{ reserva['id'] }}" name="motiu" type="text" required>
               <button type="submit">Cancel·la amb motiu</button>
             </form>
             {% endfor %}
@@ -224,8 +262,12 @@
     </table>
   </div>
   {% else %}
-  <p>No hi ha incidències de recollida.</p>
+  <p class="estat-buit">No hi ha incidències de recollida.</p>
   {% endif %}
 </section>
+{% endif %}
+
+{% if vista == 'general' %}
+</div>
 {% endif %}
 {% endblock %}

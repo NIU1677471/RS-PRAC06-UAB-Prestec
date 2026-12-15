@@ -836,6 +836,7 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
         error = session.pop("error_reserves_prestecs", None)
         avui = data_referencia(aplicacio.config)
         filtres = {
+            "general": "Visió general",
             "pendents": "Reserves pendents de recollida",
             "en_curs": "Préstecs en curs",
             "endarreriments": "Endarreriments",

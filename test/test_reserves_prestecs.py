@@ -107,6 +107,13 @@ def _ids_reserva_visibles(cos):
     return [rid for rid in [301, 302] if f"<td>{rid}</td>" in cos]
 
 
+def _seccio(cos, aria_labelledby):
+    marcador = f'aria-labelledby="{aria_labelledby}"'
+    assert marcador in cos
+    tros = cos.split(marcador, 1)[1]
+    return tros.split("</section>", 1)[0]
+
+
 def test_gs12_endarreriments_mostra_nomes_p1(client):
     _inicia_sessio(client, "personal@example.test")
     r = client.get("/reserves-i-prestecs?vista=endarreriments")
@@ -177,3 +184,152 @@ def test_permisos_reserves_prestecs_sense_sessio_redirigeix(client):
     r = client.get("/reserves-i-prestecs", follow_redirects=False)
     assert r.status_code == 302
     assert r.headers["Location"].endswith("/")
+
+
+def test_vista_general_mostra_quatre_blocs_i_estats_buits(aplicacio, client):
+    _inicia_sessio(client, "personal@example.test")
+    r = client.get("/reserves-i-prestecs?vista=general")
+    assert r.status_code == 200
+    cos = r.get_data(as_text=True)
+    assert "Reserves pendents de recollida" in cos
+    assert "Préstecs en curs" in cos
+    assert "Endarreriments" in cos
+    assert "Incidències de recollida" in cos
+    pendents = _seccio(cos, "reserves-pendents")
+    en_curs = _seccio(cos, "prestecs-en-curs")
+    endarrerits = _seccio(cos, "endarreriments")
+    incidencies = _seccio(cos, "incidencies-recollida")
+    assert "U-R1" in pendents and "U-R2" in pendents
+    assert "U-P1" in en_curs and "U-P2" in en_curs and "U-P3" in en_curs
+    assert "<td class=\"cel-codi\">U-P4</td>" not in en_curs
+    assert "U-P1" in endarrerits
+    assert "U-P2" not in endarrerits and "U-P3" not in endarrerits and "U-P4" not in endarrerits
+    assert "U-R2" in incidencies and "U-R1" not in incidencies
+    assert 'name="vista" value="general"' in cos
+
+    with aplicacio.app_context():
+        c = obte_connexio()
+        c.execute("DELETE FROM prestec")
+        c.execute("DELETE FROM reserva")
+        c.commit()
+    cos_buit = client.get("/reserves-i-prestecs?vista=general").get_data(as_text=True)
+    assert "No hi ha reserves pendents de recollida." in cos_buit
+    assert "No hi ha préstecs en curs." in cos_buit
+    assert "No hi ha préstecs endarrerits." in cos_buit
+    assert "No hi ha incidències de recollida." in cos_buit
+
+
+def test_vista_general_recollida_torna_a_general_i_mou_reserva(client):
+    _inicia_sessio(client, "personal@example.test")
+    token = _token_csrf(client.get("/reserves-i-prestecs?vista=general"))
+    r = client.post("/reserves-i-prestecs", data={"_csrf": token, "reserva_id": "301", "vista": "general"}, follow_redirects=False)
+    assert r.status_code == 302
+    assert "vista=general" in r.headers["Location"]
+    cos = client.get(r.headers["Location"]).get_data(as_text=True)
+    assert "Recollida registrada correctament." in cos
+    pendents = _seccio(cos, "reserves-pendents")
+    en_curs = _seccio(cos, "prestecs-en-curs")
+    assert 'name="reserva_id" value="301"' not in pendents
+    assert "U-R1" not in pendents
+    assert "U-R1" in en_curs
+
+
+def test_vista_general_devolucio_torna_a_general(client):
+    _inicia_sessio(client, "personal@example.test")
+    token = _token_csrf(client.get("/reserves-i-prestecs?vista=general"))
+    r = client.post("/reserves-i-prestecs", data={"_csrf": token, "prestec_id": "201", "accio": "devolucio", "vista": "general"}, follow_redirects=False)
+    assert r.status_code == 302
+    assert "vista=general" in r.headers["Location"]
+    cos = client.get(r.headers["Location"]).get_data(as_text=True)
+    assert "Devolució registrada correctament." in cos
+    assert "No hi ha préstecs endarrerits." in _seccio(cos, "endarreriments")
+
+
+def test_vista_general_error_recollida_torna_a_general(client):
+    _inicia_sessio(client, "personal@example.test")
+    token = _token_csrf(client.get("/reserves-i-prestecs?vista=general"))
+    r = client.post("/reserves-i-prestecs", data={"_csrf": token, "reserva_id": "999", "vista": "general"}, follow_redirects=False)
+    assert r.status_code == 302
+    assert "vista=general" in r.headers["Location"]
+    cos = client.get(r.headers["Location"]).get_data(as_text=True)
+    assert "No s&#39;ha trobat la reserva." in cos or "No s'ha trobat la reserva." in cos
+    assert "Incidències de recollida" in cos
+
+
+def test_vista_general_incidencia_motiu_buit_torna_a_general_i_mante_pendent(aplicacio, client):
+    with aplicacio.app_context():
+        c = obte_connexio()
+        c.execute("INSERT INTO model_material (id, nom, categoria) VALUES (2, 'Camera', 'Cameres')")
+        c.execute("INSERT INTO unitat (id, model_id, codi_inventari, publicada, en_reparacio) VALUES (20, 2, 'C1', 1, 1)")
+        c.execute("INSERT INTO reserva (id, compte_id, unitat_id, inici, fi, estat) VALUES (500, 10, 20, '2026-12-19', '2026-12-20', 'pendent')")
+        c.commit()
+    _inicia_sessio(client, "personal@example.test")
+    token = _token_csrf(client.get("/reserves-i-prestecs?vista=general"))
+    r = client.post("/reserves-i-prestecs", data={"_csrf": token, "accio": "cancellar_incidencia", "reserva_id": "500", "motiu": "   ", "vista": "general"}, follow_redirects=False)
+    assert r.status_code == 302
+    assert "vista=general" in r.headers["Location"]
+    cos = client.get(r.headers["Location"]).get_data(as_text=True)
+    assert "Cal indicar el motiu de la cancel·lació." in cos
+    incidencies = _seccio(cos, "incidencies-recollida")
+    assert 'name="reserva_id" value="500"' in incidencies
+    assert 'name="vista" value="general"' in incidencies
+    with aplicacio.app_context():
+        c = obte_connexio()
+        fila = c.execute("SELECT estat, motiu_cancel_lacio FROM reserva WHERE id = 500").fetchone()
+        assert fila["estat"] == "pendent"
+        assert fila["motiu_cancel_lacio"] is None
+
+
+def test_vista_general_cancel_incidencia_torna_a_general(aplicacio, client):
+    with aplicacio.app_context():
+        c = obte_connexio()
+        c.execute("INSERT INTO model_material (id, nom, categoria) VALUES (2, 'Camera', 'Cameres')")
+        c.execute("INSERT INTO unitat (id, model_id, codi_inventari, publicada, en_reparacio) VALUES (20, 2, 'C1', 1, 1)")
+        c.execute("INSERT INTO reserva (id, compte_id, unitat_id, inici, fi, estat) VALUES (500, 10, 20, '2026-12-19', '2026-12-20', 'pendent')")
+        c.commit()
+    _inicia_sessio(client, "personal@example.test")
+    token = _token_csrf(client.get("/reserves-i-prestecs?vista=general"))
+    r = client.post("/reserves-i-prestecs", data={"_csrf": token, "accio": "cancellar_incidencia", "reserva_id": "500", "motiu": "Material en reparació", "vista": "general"}, follow_redirects=False)
+    assert r.status_code == 302
+    assert "vista=general" in r.headers["Location"]
+    cos = client.get(r.headers["Location"]).get_data(as_text=True)
+    assert ("Incidència resolta amb cancel·lació." in cos) or ("Reserva cancel·lada correctament." in cos)
+    assert 'name="reserva_id" value="500"' not in _seccio(cos, "incidencies-recollida")
+    with aplicacio.app_context():
+        c = obte_connexio()
+        fila = c.execute("SELECT estat, motiu_cancel_lacio FROM reserva WHERE id = 500").fetchone()
+        assert fila["estat"] == "cancellada"
+        assert fila["motiu_cancel_lacio"] == "Material en reparació"
+
+
+def test_vista_general_reassignacio_torna_a_general(aplicacio, client):
+    with aplicacio.app_context():
+        c = obte_connexio()
+        c.execute("INSERT INTO model_material (id, nom, categoria) VALUES (2, 'Camera', 'Cameres')")
+        c.execute("INSERT INTO unitat (id, model_id, codi_inventari, publicada, en_reparacio) VALUES (20, 2, 'C1', 1, 1)")
+        c.execute("INSERT INTO unitat (id, model_id, codi_inventari, publicada, en_reparacio) VALUES (21, 2, 'C2', 1, 0)")
+        c.execute("INSERT INTO reserva (id, compte_id, unitat_id, inici, fi, estat) VALUES (500, 10, 20, '2026-12-19', '2026-12-20', 'pendent')")
+        c.commit()
+    _inicia_sessio(client, "personal@example.test")
+    token = _token_csrf(client.get("/reserves-i-prestecs?vista=general"))
+    r = client.post("/reserves-i-prestecs", data={"_csrf": token, "accio": "reassignar", "reserva_id": "500", "unitat_id": "21", "vista": "general"}, follow_redirects=False)
+    assert r.status_code == 302
+    assert "vista=general" in r.headers["Location"]
+    cos = client.get(r.headers["Location"]).get_data(as_text=True)
+    assert "Reserva reassignada correctament." in cos
+    assert "vista=general" in r.headers["Location"]
+
+
+def test_vista_general_no_trenca_vistes_individuals(client):
+    _inicia_sessio(client, "personal@example.test")
+    for vista in ["pendents", "en_curs", "endarreriments", "incidencies"]:
+        r = client.get(f"/reserves-i-prestecs?vista={vista}")
+        assert r.status_code == 200
+        cos = r.get_data(as_text=True)
+        assert "Consulta" in cos
+
+
+def test_acces_denegat_post_general_per_rol(client):
+    _inicia_sessio(client, "estudiant@example.test")
+    r = client.post("/reserves-i-prestecs", data={"vista": "general", "reserva_id": "301"}, follow_redirects=False)
+    assert r.status_code == 403
