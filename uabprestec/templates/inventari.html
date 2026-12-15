@@ -14,6 +14,8 @@
   <h2 id="publicar-unitat">Publica una unitat</h2>
   <form method="post" class="formulari-inventari">
     <input type="hidden" name="_csrf" value="{{ token_csrf }}">
+    <input type="hidden" name="data_filtre" value="{{ data_filtre }}">
+    <input type="hidden" name="filtre_estat" value="{{ filtre_estat }}">
 
     <label for="codi_inventari">Codi d'inventari</label>
     <input id="codi_inventari" name="codi_inventari" type="text" value="{{ codi_inventari }}">
@@ -28,6 +30,26 @@
   </form>
 </section>
 
+<section aria-labelledby="filtre-inventari">
+  <h2 id="filtre-inventari">Consulta l'inventari</h2>
+  {% if error_filtre %}
+  <p class="error" role="alert">{{ error_filtre }}</p>
+  {% endif %}
+  <form method="get" class="formulari-inventari">
+    <label for="data">Data</label>
+    <input id="data" name="data" type="date" value="{{ data_filtre }}">
+
+    <label for="estat">Estat</label>
+    <select id="estat" name="estat">
+      {% for opcio in estats_inventari %}
+      <option value="{{ opcio }}"{% if opcio == filtre_estat %} selected{% endif %}>{{ opcio }}</option>
+      {% endfor %}
+    </select>
+
+    <button type="submit">Filtra</button>
+  </form>
+</section>
+
 <section aria-labelledby="llistat-inventari">
   <h2 id="llistat-inventari">Unitats registrades</h2>
   {% if unitats %}
@@ -38,6 +60,7 @@
           <th>Codi</th>
           <th>Model</th>
           <th>Categoria</th>
+          <th>Estat</th>
         </tr>
       </thead>
       <tbody>
@@ -46,13 +69,16 @@
           <td>{{ unitat["codi_inventari"] }}</td>
           <td>{{ unitat["nom_model"] }}</td>
           <td>{{ unitat["categoria"] }}</td>
+          <td>
+            {{ unitat["estat"] }}{% if not unitat["publicada"] %} (unitat sense publicar){% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <p>No hi ha cap unitat registrada.</p>
+  <p>No hi ha cap unitat que coincideixi amb el filtre.</p>
   {% endif %}
 </section>
 {% endblock %}

@@ -172,3 +172,96 @@ def selecciona_unitat_disponible_model(
             "avui": avui.isoformat(),
         },
     ).fetchone()
+
+ESTATS_INVENTARI = [
+    "Publicada i disponible",
+    "Reservada",
+    "En préstec",
+    "En reparació",
+]
+
+
+def valida_data_inventari(data_raw: str | None) -> tuple[date | None, str | None]:
+    data, err = _parseja_data_iso(data_raw)
+    if err == "absent":
+        return None, "Cal indicar la data."
+    if err == "impossible":
+        return None, "La data ha de tenir un format vàlid (AAAA-MM-DD)."
+    assert data is not None
+    return data, None
+
+
+def estat_unitat_en_data(
+    connexio: sqlite3.Connection, unitat_id: int, dia: date, avui: date
+) -> str:
+    fila = connexio.execute(
+        """
+        SELECT
+            u.publicada,
+            u.en_reparacio,
+            EXISTS (
+                SELECT 1
+                FROM prestec p
+                JOIN reserva r ON r.id = p.reserva_id
+                WHERE r.unitat_id = u.id
+                  AND p.devolucio IS NULL
+                  AND (
+                      (:dia >= p.recollida AND :dia <= p.termini)
+                      OR (:dia > p.termini AND p.termini < :avui)
+                  )
+            ) AS te_prestec_obert,
+            EXISTS (
+                SELECT 1
+                FROM reserva r
+                WHERE r.unitat_id = u.id
+                  AND r.estat IN ('pendent', 'recollida')
+                  AND :dia >= r.inici
+                  AND :dia <= r.fi
+            ) AS te_reserva_activa
+        FROM unitat u
+        WHERE u.id = :unitat_id
+        """,
+        {"unitat_id": unitat_id, "dia": dia.isoformat(), "avui": avui.isoformat()},
+    ).fetchone()
+    if fila is None:
+        return "Desconegut"
+    if fila["en_reparacio"]:
+        return "En reparació"
+    if fila["te_prestec_obert"]:
+        return "En préstec"
+    if fila["te_reserva_activa"]:
+        return "Reservada"
+    if fila["publicada"]:
+        return "Publicada i disponible"
+    return "Sense publicar"
+
+
+def llista_inventari(
+    connexio: sqlite3.Connection, dia: date, avui: date, filtre: str | None = None
+) -> list[dict]:
+    filtre = (filtre or "Totes").strip()
+    files = connexio.execute(
+        """
+        SELECT u.id, u.codi_inventari, u.publicada, u.en_reparacio,
+               m.nom AS nom_model, m.categoria
+        FROM unitat u
+        JOIN model_material m ON m.id = u.model_id
+        ORDER BY u.codi_inventari COLLATE NOCASE, u.id
+        """
+    ).fetchall()
+    resultat = []
+    for fila in files:
+        estat = estat_unitat_en_data(connexio, fila["id"], dia, avui)
+        if filtre != "Totes" and estat != filtre:
+            continue
+        resultat.append(
+            {
+                "id": fila["id"],
+                "codi_inventari": fila["codi_inventari"],
+                "nom_model": fila["nom_model"],
+                "categoria": fila["categoria"],
+                "publicada": bool(fila["publicada"]),
+                "estat": estat,
+            }
+        )
+    return resultat

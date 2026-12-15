@@ -14,10 +14,13 @@ from .base_dades import (
     tanca_connexio,
 )
 from .disponibilitat import (
+    ESTATS_INVENTARI,
     categories_publicades,
     data_referencia,
+    llista_inventari,
     resum_disponibilitat_cataleg,
     selecciona_unitat_disponible_model,
+    valida_data_inventari,
     valida_interval_reserva,
 )
 from .seguretat import obte_o_crea_token_csrf, valida_token_csrf
@@ -318,13 +321,8 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
         session["missatge_confirmacio"] = "Reserva cancel·lada correctament."
         return redirect(url_for("les_meves_reserves"))
 
-    def _llista_unitats_inventari(connexio: sqlite3.Connection):
-        return connexio.execute(
-            """SELECT u.codi_inventari, m.nom AS nom_model, m.categoria
-               FROM unitat u
-               JOIN model_material m ON m.id = u.model_id
-               ORDER BY u.codi_inventari ASC, u.id ASC"""
-        ).fetchall()
+    def _llista_unitats_inventari(connexio: sqlite3.Connection, dia: date, avui: date, filtre: str):
+        return llista_inventari(connexio, dia, avui, filtre)
 
     def _publica_unitat_inventari(
         connexio: sqlite3.Connection, codi: str, nom_model: str, categoria: str
@@ -369,14 +367,27 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
         connexio = obte_connexio()
         missatge_confirmacio = session.pop("missatge_confirmacio_inventari", None)
         error = None
+        error_filtre = None
         codi_inventari = ""
         nom_model = ""
         categoria = ""
+        avui = data_referencia(aplicacio.config)
+        data_filtre = avui
+        data_filtre_raw = avui.isoformat()
+        filtre_estat = "Totes"
 
         if request.method == "POST":
             codi_inventari = request.form.get("codi_inventari", "").strip()
             nom_model = request.form.get("nom_model", "").strip()
             categoria = request.form.get("categoria", "").strip()
+            data_filtre_raw = request.form.get("data_filtre", avui.isoformat()).strip()
+            filtre_estat = request.form.get("filtre_estat", "Totes").strip() or "Totes"
+
+            data_validada, err_data = valida_data_inventari(data_filtre_raw)
+            if err_data is None:
+                data_filtre = data_validada
+            if filtre_estat not in ["Totes"] + ESTATS_INVENTARI:
+                filtre_estat = "Totes"
 
             if not valida_token_csrf():
                 error = "La petició no és vàlida."
@@ -397,19 +408,39 @@ def crea_app(configuracio: dict[str, object] | None = None) -> Flask:
                     if creada:
                         session["missatge_confirmacio_inventari"] = "Unitat publicada correctament."
                         obte_o_crea_token_csrf()
-                        return redirect(url_for("inventari"))
+                        desti_args = {}
+                        if data_filtre != avui or filtre_estat != "Totes":
+                            desti_args = {"data": data_filtre.isoformat(), "estat": filtre_estat}
+                        return redirect(url_for("inventari", **desti_args))
+        else:
+            data_filtre_raw = request.args.get("data", avui.isoformat()).strip()
+            filtre_estat = request.args.get("estat", "Totes").strip() or "Totes"
+            data_validada, err_data = valida_data_inventari(data_filtre_raw)
+            if err_data is not None:
+                error_filtre = err_data
+                data_filtre = avui
+                data_filtre_raw = request.args.get("data", "").strip()
+            else:
+                data_filtre = data_validada
+            if filtre_estat not in ["Totes"] + ESTATS_INVENTARI:
+                error_filtre = "El filtre d'estat no és vàlid."
+                filtre_estat = "Totes"
 
         obte_o_crea_token_csrf()
-        unitats = _llista_unitats_inventari(connexio)
+        unitats = _llista_unitats_inventari(connexio, data_filtre, avui, filtre_estat)
         return render_template(
             "inventari.html",
             titol="Inventari",
             unitats=unitats,
             error=error,
+            error_filtre=error_filtre,
             missatge_confirmacio=missatge_confirmacio,
             codi_inventari=codi_inventari,
             nom_model=nom_model,
             categoria=categoria,
+            data_filtre=data_filtre_raw,
+            filtre_estat=filtre_estat,
+            estats_inventari=["Totes"] + ESTATS_INVENTARI,
             token_csrf=session.get("_csrf"),
         )
 

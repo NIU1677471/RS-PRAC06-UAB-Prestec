@@ -29,7 +29,8 @@ Cal acabar la tasca en curs abans de passar a la següent i completar l'incremen
 ## Increment 2 — Inventari i préstecs
 - [x] **2.1** Publicar unitats de material. `RF-09` · `GS-09`.
   - Revisada amb OpenCode 2.5.1 i Big Pickle des de VS Code. Suite completa al contenidor oficial: 69 proves aprovades amb `python -m pytest`.
-- [ ] **2.2** Consultar l'inventari per data i estat amb accés del personal. `RF-04`, `RF-10` · `GS-10`, `GS-10B`.
+- [x] **2.2** Consultar l'inventari per data i estat amb accés del personal. `RF-04`, `RF-10` · `GS-10`, `GS-10B`.
+  - Revisada amb OpenCode 2.5.1 i Big Pickle des de VS Code. Suite completa al contenidor oficial: 81 proves aprovades amb `python -m pytest`.
 - [ ] **2.3** Registrar una recollida. `RF-11` · `GS-11`.
 - [ ] **2.4** Consultar «Reserves i préstecs» amb els filtres d'operacions, inclosos els endarreriments. `RF-04`, `RF-12` · `GS-04`, `GS-12`.
 - [ ] **2.5** Registrar una devolució i aplicar el bloqueig si hi ha retard. `RF-04`, `RF-13` · `GS-04`, `GS-13`.
